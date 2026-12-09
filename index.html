@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reserva de Natal · Mercado França e Filhos</title>
+<meta name="description" content="Faça já a sua Reserva de Natal no Mercado França e Filhos: kibe, carnes e massas. Escolha pelo celular e retire na loja.">
+<meta name="theme-color" content="#ED1E24">
+<meta property="og:title" content="Reserva de Natal · Mercado França e Filhos">
+<meta property="og:description" content="Escolha pelo celular, reserve e retire na loja.">
+<meta property="og:image" content="img/icone-512.png">
+<link rel="icon" href="img/icone-180.png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<!-- Site de reservas (Fase 2, 2026-12-09; Reservas\docs\ESCOPO-FASE2-SITE.md). Visual v2 pelas imagens da Suzimar (09/12).
+     Só telas: os dados ficam na planilha do mercado. -->
+<style>
+  :root { --vinho: #8E0C15; --vermelho: #C8161F; --vermelho-vivo: #E11D26; --ouro: #F2C14E; --amarelo: #FFE14D; --pill: #FFE9A6;
+    --verde: #1D7A34; --verde-esc: #145C26; --preto: #1E1A17; --texto: #2B2522; --cinza: #6E655F; --creme: #FBF4EA; --papel: #FFFDF9;
+    --linha: #EFE3D2; --sombra: 0 3px 14px rgba(90, 20, 10, .10); --raio: 18px; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body { margin: 0; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--texto); background: var(--creme); }
+  img { max-width: 100%; display: block; }
+  button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+  a { color: inherit; }
+  svg.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .oculto { display: none !important; }
+  .script { font-family: "Segoe Script", "Snell Roundhand", "Brush Script MT", "Dancing Script", cursive; font-style: italic; }
+
+  /* ---------- topo ---------- */
+  .topo { position: sticky; top: 0; z-index: 30; background: #ED1E24; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  .topo .in { max-width: 1240px; margin: 0 auto; height: 64px; padding: 0 10px; display: flex; align-items: center; gap: 8px; }
+  .topo .logo { height: 46px; width: auto; margin: 0 auto; }
+  .btTopo { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; color: #fff; }
+  .btTopo svg.ic { width: 30px; height: 30px; }
+  .navTopo { display: none; }
+
+  /* ---------- banner ---------- */
+  .hero { position: relative; overflow: hidden; color: #fff; background: radial-gradient(120% 140% at 85% 40%, #D4202A 0%, #9E0E17 45%, #5E070D 100%); }
+  .hero .in { position: relative; max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 46% 1fr; align-items: center; gap: 6px; padding: 14px 12px 18px; min-height: 190px; }
+  .selo-natal { position: relative; z-index: 2; width: 100%; max-width: 330px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+  .hero .txt { position: relative; z-index: 2; }
+  .hero h1 { margin: 0; font-size: 21px; line-height: 1.15; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .hero h1 em { display: block; color: var(--amarelo); font-style: italic; }
+  .hero p { margin: 8px 0 0; font-size: 13.5px; opacity: .95; max-width: 30ch; }
+  .hero .prato { position: absolute; right: -60px; bottom: -40px; width: 210px; height: 210px; border-radius: 50%; object-fit: cover; opacity: .38;
+    border: 8px solid #7A3B12; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 1; }
+  .bola { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a8a, #C8161F 45%, #6d060c); box-shadow: 0 4px 8px rgba(0,0,0,.35); z-index: 1; }
+  .bola::before { content: ""; position: absolute; left: 50%; top: -7px; width: 8px; height: 8px; margin-left: -4px; background: var(--ouro); border-radius: 2px; }
+  .ramo { position: absolute; font-size: 44px; opacity: .9; z-index: 1; filter: saturate(.9); }
+
+  /* ---------- passos ---------- */
+  .passosBox { max-width: 1240px; margin: 0 auto; padding: 0 10px; }
+  .passos { list-style: none; margin: -2px 0 0; padding: 10px 6px; background: var(--papel); border-radius: 0 0 var(--raio) var(--raio); box-shadow: var(--sombra);
+    display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+  .passos li { display: flex; align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.15; color: var(--cinza); flex: 1; min-width: 0; }
+  .passos li .circ { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #F1E6D8; color: var(--vermelho); flex: none; }
+  .passos li .circ svg.ic { width: 19px; height: 19px; }
+  .passos li b { font-size: 17px; color: var(--vermelho); margin-right: 2px; }
+  .passos li.atual { color: var(--texto); font-weight: 600; }
+  .passos li.atual .circ, .passos li.feito .circ { background: var(--vermelho); color: #fff; }
+  .passos .seta { color: #C9B9A6; font-size: 16px; flex: none; }
+  .passos .rot { overflow: hidden; }
+  .lg { display: none; }
+  @media (max-width: 420px) { .passos .seta { display: none; } .passos { padding: 10px 8px; } }
+
+  /* ---------- miolo ---------- */
+  .layout { max-width: 1240px; margin: 0 auto; padding: 0 12px; display: block; }
+  .ladoCat { display: none; }
+  .ladoDir { display: none; }
+  .erroPainel { margin-top: 8px; }
+  .erroPainel:empty { display: none; }
+  .painel .lista .vazio { padding: 10px 0; }
+  .busca { position: relative; margin: 16px 0 12px; }
+  .busca svg.ic { position: absolute; left: 14px; top: 50%; margin-top: -11px; width: 22px; height: 22px; color: var(--cinza); }
+  .busca input { width: 100%; min-height: 50px; border: 2px solid #E3D6C4; border-radius: 99px; padding: 0 16px 0 46px; font: inherit; background: #fff; }
+  .busca input:focus { outline: none; border-color: var(--vermelho); }
+  .cats { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cat { flex: none; min-width: 84px; min-height: 64px; padding: 6px 12px; border-radius: 14px; background: var(--papel); box-shadow: var(--sombra);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 14px; font-weight: 600; color: var(--texto); }
+  .cat .em { font-size: 22px; line-height: 1; }
+  .cat.ativa { background: linear-gradient(180deg, var(--vermelho-vivo), var(--vermelho)); color: #fff; }
+  h2.titulo { font-size: 26px; color: var(--vinho); margin: 10px 0 2px; letter-spacing: -.3px; }
+  .sub { color: var(--cinza); font-size: 14px; margin: 0 0 12px; }
+  .grade { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .vazio { color: var(--cinza); padding: 20px 4px; }
+
+  /* ---------- cartão do produto ---------- */
+  .prod { background: var(--papel); border-radius: var(--raio); box-shadow: var(--sombra); padding: 10px; display: grid; grid-template-columns: 116px 1fr; gap: 12px; position: relative; }
+  .prod .foto, .prod .semFoto { width: 116px; height: 100%; min-height: 104px; max-height: 150px; border-radius: 12px; object-fit: cover; background: #F3E6D3; }
+  .prod .semFoto { display: grid; place-items: center; font-size: 40px; }
+  .prod .info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .pill { align-self: flex-start; background: var(--pill); color: #5A3B00; border-radius: 99px; padding: 2px 9px; font-size: 12px; font-weight: 600; }
+  .prod .preco { line-height: 1.15; }
+  .prod h3 { margin: 2px 0 0; font-size: 17px; line-height: 1.15; color: var(--preto); }
+  .prod .desc { color: var(--cinza); font-size: 13px; }
+  .preco { color: var(--vermelho); font-weight: 800; font-size: 20px; }
+  .preco small { color: var(--texto); font-weight: 500; font-size: 13px; }
+  .selo { position: absolute; top: 14px; left: 14px; font-size: 11.5px; font-weight: 800; border-radius: 99px; padding: 3px 9px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  .selo.ultimas { background: var(--amarelo); color: #3b2a00; }
+  .selo.esgotado { background: #555; color: #fff; }
+  .prod.esgotado .foto { filter: grayscale(1) opacity(.6); }
+  .passo { display: flex; align-items: center; margin-top: 6px; }
+  .passo button.pm { width: 44px; height: 42px; border-radius: 10px; background: linear-gradient(180deg, var(--vermelho-vivo), var(--vermelho)); color: #fff; font-size: 24px; font-weight: 700; line-height: 1; }
+  .passo button.pm:disabled { background: #D9CFC3; }
+  .passo .qtd { flex: 1; min-width: 74px; height: 42px; margin: 0 -6px; background: #fff; border: 2px solid #EADCCB; border-left: 0; border-right: 0; font-weight: 800; font-size: 16px; color: var(--preto); }
+  .passo .qtd.zero { color: #B3A79A; font-weight: 600; }
+  .opc { border-top: 1px dashed var(--linha); padding-top: 6px; margin-top: 4px; }
+  .opc .lin { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; font-weight: 600; }
+  .opc .lin > span:last-child { white-space: nowrap; }
+  .opc .lin > span:last-child { color: var(--vermelho); }
+  .outra { display: flex; gap: 6px; margin-top: 6px; }
+  .outra input { flex: 1; min-width: 0; min-height: 42px; border: 2px solid var(--preto); border-radius: 10px; padding: 0 10px; font: inherit; }
+  .outra button { background: var(--preto); color: #fff; border-radius: 10px; padding: 0 14px; font-weight: 700; }
+  .erroProd { color: #9C0F18; font-size: 13px; font-weight: 700; margin-top: 4px; }
+
+  /* ---------- data de retirada ---------- */
+  .cxData { margin: 16px 0; background: #FFF3E4; border: 1px solid #F1DEC6; border-radius: var(--raio); padding: 12px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .cxData svg.ic { width: 34px; height: 34px; color: var(--vermelho); }
+  .cxData .t { flex: 1; font-size: 15px; }
+  .cxData .t b { color: var(--vermelho); font-size: 19px; display: block; }
+  .lnk { color: var(--vermelho); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; padding: 8px 4px; }
+  .lnk svg.ic { width: 18px; height: 18px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+  .chip { min-height: 48px; padding: 0 16px; border-radius: 12px; background: #fff; border: 2px solid #E6D7C3; font-weight: 700; }
+  .chip[aria-pressed=true] { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+
+  /* ---------- Minha Reserva (painel) ---------- */
+  .painel { background: var(--papel); border-radius: var(--raio); box-shadow: 0 6px 24px rgba(60, 10, 0, .18); overflow: hidden; }
+  .painel .cab { background: linear-gradient(180deg, var(--vermelho-vivo), var(--vermelho)); color: #fff; display: flex; align-items: center; gap: 10px; padding: 14px 16px; font-size: 21px; font-weight: 800; }
+  .painel .cab svg.ic { width: 28px; height: 28px; }
+  .painel .cab .n { margin-left: auto; background: var(--amarelo); color: var(--preto); border-radius: 99px; min-width: 30px; height: 30px; display: grid; place-items: center; font-size: 15px; }
+  .painel .cab .fechar { margin-left: 8px; color: #fff; font-size: 26px; width: 40px; height: 40px; }
+  .painel .lista { padding: 6px 16px; max-height: 46vh; overflow: auto; }
+  .painel .it { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+  .painel .it .nm { flex: 1; font-size: 15px; }
+  .painel .it .nm small { color: var(--cinza); }
+  .painel .it .vl { display: block; color: var(--vermelho); font-weight: 800; }
+  .painel .it button { color: var(--vermelho); width: 40px; height: 40px; display: grid; place-items: center; }
+  .painel .tot { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 6px; font-weight: 700; }
+  .painel .tot b { color: var(--vermelho); font-size: 24px; }
+  .painel .acoes { padding: 8px 16px 16px; }
+  .btVerde { width: 100%; min-height: 56px; border-radius: 14px; background: linear-gradient(180deg, #23913E, var(--verde)); color: #fff; font-size: 19px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; box-shadow: 0 4px 10px rgba(20, 92, 38, .3); }
+  .btVerde:disabled { background: #BDB3A7; box-shadow: none; }
+  .btClaro { width: 100%; min-height: 52px; border-radius: 14px; background: #fff; border: 2px solid var(--preto); font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+  .fundoPainel { position: fixed; inset: 0; background: rgba(30, 10, 5, .55); z-index: 40; }
+  .painelMovel { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 41; max-height: 86vh; overflow: auto; }
+
+  /* ---------- barra verde + navegação de baixo (celular) ---------- */
+  .rodapeFixo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; }
+  .barraVerde { margin: 0 8px 6px; background: linear-gradient(180deg, #23913E, var(--verde-esc)); color: #fff; border-radius: 16px; display: flex; align-items: center; gap: 10px;
+    padding: 8px 8px 8px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .barraVerde .car { position: relative; display: grid; place-items: center; width: 44px; height: 44px; }
+  .barraVerde .car svg.ic { width: 32px; height: 32px; }
+  .barraVerde .car .n { position: absolute; top: -4px; right: -6px; background: var(--amarelo); color: var(--preto); border-radius: 99px; min-width: 22px; height: 22px; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
+  .barraVerde .res { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; text-align: left; border-left: 1px solid rgba(255,255,255,.35); padding-left: 10px; line-height: 1.15; }
+  .barraVerde .res b { display: block; font-size: 16px; }
+  .barraVerde .fin { background: #fff; color: var(--verde-esc); border-radius: 99px; min-height: 48px; padding: 0 16px; font-weight: 800; font-size: 16px; white-space: nowrap; }
+  .barraVerde .fin:disabled { color: #9AA39C; }
+  .alertaBarra { margin: 0 8px 6px; background: #FFF0F0; color: #8E0C15; border: 1px solid #F2B8BC; border-radius: 12px; padding: 8px 12px; font-size: 14px; font-weight: 600; }
+  .alertaBarra:empty { display: none; }
+  .navBaixo { background: var(--papel); border-top: 1px solid var(--linha); display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); }
+  .navBaixo button { white-space: nowrap; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--cinza); }
+  .navBaixo button.ativo { color: var(--vermelho); font-weight: 700; }
+  .espacoBaixo { height: 150px; }
+
+  /* ---------- formulário ---------- */
+  .cartao { background: var(--papel); border-radius: var(--raio); box-shadow: var(--sombra); padding: 16px; margin: 14px 0; }
+  .cartao h2 { margin: 0 0 10px; font-size: 20px; color: var(--vinho); display: flex; align-items: center; gap: 10px; }
+  .cartao h2 .num { width: 30px; height: 30px; border-radius: 50%; background: var(--vermelho); color: #fff; display: grid; place-items: center; font-size: 16px; }
+  label.campo { display: block; font-weight: 700; margin: 12px 0 6px; }
+  input.txt { width: 100%; min-height: 52px; border: 2px solid #E3D6C4; border-radius: 12px; padding: 0 14px; font: inherit; background: #fff; }
+  input.txt:focus { outline: none; border-color: var(--preto); }
+  input.txt.invalido { border-color: var(--vermelho); }
+  .msgCampo { color: #9C0F18; font-size: 14px; margin-top: 4px; }
+  .aceite { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 15px; }
+  .aceite input { width: 24px; height: 24px; margin-top: 1px; flex: none; accent-color: var(--vermelho); }
+  .armadilha { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .linha { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--linha); font-size: 15px; }
+  .linha span:last-child { white-space: nowrap; font-weight: 700; }
+  .linha.total { border: 0; font-size: 19px; padding-top: 10px; }
+  .linha.total span:last-child { color: var(--vermelho); }
+  .voltar { color: var(--vermelho); font-weight: 700; padding: 14px 0 0; }
+  .aviso { border-radius: 14px; padding: 14px 16px; margin: 14px 0; font-size: 15px; }
+  .aviso b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .aviso.info { background: #fff; box-shadow: var(--sombra); border-left: 5px solid var(--ouro); }
+  .aviso.erro { background: #FDECEC; color: #8A1016; border: 1px solid #F3B9BC; }
+  .aviso.ok { background: #E8F6EE; color: #11542D; border: 1px solid #A8DDBF; }
+  .aviso .btVerde { margin-top: 10px; }
+  .numeroRes { font-size: 54px; font-weight: 900; color: var(--vermelho); line-height: 1; margin: 6px 0 8px; letter-spacing: -1px; }
+  .pix { background: #FFF6E8; border: 2px dashed var(--vermelho); border-radius: 12px; padding: 12px; word-break: break-all; font-weight: 800; margin: 8px 0 10px; }
+  .pilha { display: grid; gap: 10px; }
+  .carregando { text-align: center; padding: 40px 0; color: var(--cinza); }
+
+  /* ---------- benefícios, como funciona, rodapé ---------- */
+  .beneficios { max-width: 1240px; margin: 24px auto 0; padding: 0 12px; }
+  .beneficios .faixa { background: #F6EBDC; border-radius: 22px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .beneficio { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+  .beneficio svg.ic { width: 34px; height: 34px; color: var(--vermelho); }
+  .comoFunciona { max-width: 1240px; margin: 0 auto; padding: 10px 12px 0; }
+  .comoFunciona h2 { color: var(--vinho); font-size: 22px; margin: 18px 0 8px; }
+  .comoFunciona ol { margin: 0; padding-left: 22px; }
+  .comoFunciona li { margin: 6px 0; }
+  footer { margin-top: 26px; color: #fff; background: radial-gradient(140% 120% at 50% 0%, #C8161F, #7B0A12); position: relative; overflow: hidden; }
+  footer .in { max-width: 1240px; margin: 0 auto; padding: 26px 16px 20px; display: grid; gap: 18px; position: relative; z-index: 2; }
+  footer .marca img { height: 56px; width: auto; }
+  footer .marca p { margin: 8px 0 0; font-size: 18px; }
+  footer h4 { margin: 0 0 6px; font-size: 16px; color: var(--amarelo); }
+  footer p { margin: 3px 0; display: flex; align-items: center; gap: 8px; }
+  footer a { text-decoration: none; }
+  footer svg.ic { width: 20px; height: 20px; }
+  .btComoChegar { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; color: var(--vermelho) !important; font-weight: 800; }
+  footer .btComoChegar svg.ic { width: 18px; height: 18px; }
+  footer .priv { font-size: 13px; opacity: .8; }
+
+  /* ---------- telas maiores ---------- */
+  @media (min-width: 620px) {
+    .grade { grid-template-columns: 1fr 1fr; }
+    .hero h1 { font-size: 30px; } .hero p { font-size: 16px; }
+    .hero .prato { width: 300px; height: 300px; right: -40px; bottom: -70px; opacity: .55; }
+    .passos li { font-size: 13px; }
+    .beneficios .faixa { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (min-width: 1000px) {
+    body { font-size: 16px; }
+    .topo .in { height: 76px; padding: 0 18px; }
+    .topo .logo { height: 58px; margin: 0; }
+    .topo .btMenu, .topo .btWhats { display: none; }
+    .navTopo { display: flex; gap: 6px; margin-left: auto; }
+    .navTopo a { display: flex; align-items: center; gap: 8px; text-decoration: none; padding: 12px 18px; border-radius: 14px; font-size: 17px; }
+    .navTopo a.ativo { background: rgba(0,0,0,.25); font-weight: 700; }
+    .hero .in { grid-template-columns: 380px 1fr; min-height: 280px; padding: 20px 24px; }
+    .hero h1 { font-size: 40px; } .hero p { font-size: 19px; max-width: 32ch; }
+    .hero .prato { width: 430px; height: 430px; right: 30px; top: -60px; bottom: auto; opacity: 1; }
+    .hero .txt { max-width: 52%; }
+    .passos { margin: -20px 14px 0; border-radius: var(--raio); padding: 16px 30px; position: relative; z-index: 3; }
+    .passos li { font-size: 15px; gap: 10px; flex: none; }
+    .passos li .circ { width: 46px; height: 46px; } .passos li .circ svg.ic { width: 24px; height: 24px; }
+    .passos li b { font-size: 24px; }
+    .lg { display: inline; } .sm { display: none; }
+    .layout { display: grid; grid-template-columns: 220px 1fr 300px; gap: 22px; align-items: start; padding: 18px 18px 0; }
+    .layout.semLado { grid-template-columns: 1fr 340px; }
+    .layout.semLado .ladoCat { display: none; }
+    .ladoCat { display: block; position: sticky; top: 92px; background: var(--papel); border-radius: var(--raio); box-shadow: var(--sombra); padding: 8px; }
+    .ladoCat button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; font-size: 16px; text-align: left; border-bottom: 1px solid var(--linha); }
+    .ladoCat button.ativa { background: linear-gradient(180deg, var(--vermelho-vivo), var(--vermelho)); color: #fff; border-color: transparent; }
+    .ladoCat .em { font-size: 22px; width: 26px; text-align: center; }
+    .cats { display: none; }
+    .cabCardapio { display: flex; align-items: flex-end; gap: 20px; }
+    .cabCardapio .busca { width: 260px; margin: 0 0 12px auto; }
+    .ladoDir { position: sticky; top: 92px; display: grid; gap: 14px; }
+    #cxDataMovel { display: none; }
+    .layout.semLado .centro { grid-column: 1; }
+    .rodapeFixo { display: none; }
+    .espacoBaixo { height: 10px; }
+    footer .in { grid-template-columns: 1.3fr 1fr 1fr 1fr; align-items: start; }
+  }
+</style>
+</head>
+<body>
+<header class="topo" id="topo">
+  <div class="in">
+    <button class="btTopo btMenu" id="btMenu" type="button" aria-label="Abrir o menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <img class="logo" src="img/logo.png" alt="Mercado França e Filhos" width="720" height="234">
+    <nav class="navTopo" aria-label="Seções">
+      <a href="#topo" data-ir="inicio"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</a>
+      <a href="#cardapio" class="ativo" data-ir="cardapio"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M12 9v12M3 13h18M12 9c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1"/></svg>Reserva de Natal</a>
+      <a href="#comoFunciona"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Como Funciona</a>
+      <a href="#contato"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg>Contato</a>
+    </nav>
+    <a class="btTopo btWhats" id="btWhats" href="#contato" aria-label="WhatsApp do mercado"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/><path d="M9 8.6c.2 2.6 2.6 5 5.3 5.4l1-1.2 1.6.8c-.3 1-1.1 1.6-2.2 1.5-3.2-.5-5.8-3.1-6.2-6.3-.1-1 .5-1.9 1.5-2.2l.8 1.7z"/></svg></a>
+  </div>
+</header>
+
+<section class="hero" aria-label="Reserva de Natal">
+  <span class="bola" style="width:34px;height:34px;left:6px;top:10px"></span>
+  <span class="bola" style="width:22px;height:22px;left:40px;top:70px"></span>
+  <span class="ramo" style="left:-14px;top:110px">🌲</span>
+  <img class="prato" src="fotos/kibe-cru.jpg" alt="" aria-hidden="true">
+  <div class="in">
+    <svg class="selo-natal" viewBox="0 0 320 230" role="img" aria-label="Cardápio de Natal">
+      <defs><linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE28A"/><stop offset="1" stop-color="#C99A2E"/></linearGradient></defs>
+      <path d="M130 36c-6-18 14-30 26-18 8-14 30-10 30 6 14-4 24 12 14 22v10h-70z" fill="#fff" stroke="#C99A2E" stroke-width="3"/>
+      <rect x="128" y="50" width="74" height="16" rx="4" fill="#fff" stroke="#C99A2E" stroke-width="3"/>
+      <ellipse cx="160" cy="128" rx="150" ry="84" fill="#FFF8EA" stroke="url(#ouro)" stroke-width="9"/>
+      <ellipse cx="160" cy="128" rx="136" ry="72" fill="none" stroke="#E7C26A" stroke-width="2"/>
+      <text x="160" y="108" text-anchor="middle" class="script" font-size="40" font-weight="700" fill="#1C6B30">Cardápio de</text>
+      <text x="160" y="172" text-anchor="middle" class="script" font-size="70" font-weight="800" fill="#C8161F">Natal</text>
+      <text x="34" y="150" font-size="26" fill="#E0A82E">✶</text><text x="272" y="150" font-size="26" fill="#E0A82E">✶</text>
+      <path d="M160 206c-20-16-52-20-58-6s26 18 58 6zm0 0c20-16 52-20 58-6s-26 18-58 6z" fill="#D11A24" stroke="#8E0C15" stroke-width="2"/>
+      <path d="M152 210l-18 22M168 210l18 22" stroke="#D11A24" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="160" cy="206" r="8" fill="#B3121B"/>
+    </svg>
+    <div class="txt">
+      <h1>Faça já a sua <em>Reserva de Natal!</em></h1>
+      <p>Garanta os seus pratos favoritos com a qualidade do Mercado França e Filhos.</p>
+    </div>
+  </div>
+</section>
+
+<div class="passosBox">
+  <ol class="passos" id="passos">
+    <li data-p="1"><span class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg></span><span class="rot"><b>1</b> Escolha<span class="lg"> os produtos</span></span></li>
+    <li class="seta" aria-hidden="true">›</li>
+    <li data-p="2"><span class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><span class="rot"><b>2</b> <span class="lg">Preencha seus dados</span><span class="sm">Seus dados</span></span></li>
+    <li class="seta" aria-hidden="true">›</li>
+    <li data-p="3"><span class="circ"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="rot"><b>3</b> <span class="lg">Defina a retirada</span><span class="sm">Retirada</span></span></li>
+    <li class="seta" aria-hidden="true">›</li>
+    <li data-p="4"><span class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="rot"><b>4</b> Confirme<span class="lg"> sua reserva</span></span></li>
+  </ol>
+</div>
+
+<main class="layout" id="layout">
+  <aside class="ladoCat" id="ladoCat" aria-label="Categorias"></aside>
+
+  <div class="centro">
+    <div id="aviso"></div>
+    <section id="telaCardapio">
+      <div class="busca" id="buscaMovel"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="search" id="busca" placeholder="Buscar produto no cardápio…" aria-label="Buscar produto no cardápio" autocomplete="off"></div>
+      <div class="cats" id="cats" role="tablist" aria-label="Categorias"></div>
+      <div class="cabCardapio" id="cardapio">
+        <div><h2 class="titulo">Cardápio de Natal</h2><p class="sub">Selecione os produtos, informe as quantidades e reserve o seu Natal!</p></div>
+      </div>
+      <div class="carregando" id="carregando">Carregando o cardápio…</div>
+      <div class="grade" id="grade"></div>
+      <div class="cxData" id="cxDataMovel"></div>
+    </section>
+
+    <section id="telaDados" class="oculto">
+      <button class="voltar" id="voltar1" type="button">‹ Voltar ao cardápio</button>
+      <form class="cartao" id="form" novalidate autocomplete="on" onsubmit="return false">
+        <h2><span class="num">2</span>Seus dados</h2>
+        <label class="campo" for="nome">Nome</label>
+        <input class="txt" type="text" id="nome" name="name" autocomplete="name" maxlength="60" placeholder="Seu nome e sobrenome">
+        <div class="msgCampo" id="erroNome"></div>
+        <label class="campo" for="telefone">Celular / WhatsApp</label>
+        <input class="txt" type="tel" id="telefone" name="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="(17) 99123-4567">
+        <div class="msgCampo" id="erroTel"></div>
+        <div class="armadilha" aria-hidden="true"><label>Não preencha <input type="text" id="site" tabindex="-1" autocomplete="off"></label></div>
+      </form>
+      <div class="cartao">
+        <h2><span class="num">3</span>Retirada e pagamento</h2>
+        <label class="campo">Dia da retirada na loja</label>
+        <div class="chips" id="datas"></div>
+        <label class="campo">Como prefere pagar?</label>
+        <div class="chips" id="formas"></div>
+      </div>
+      <div class="cartao">
+        <h2><span class="num">4</span>Confirme</h2>
+        <div id="resumo"></div>
+        <label class="aceite"><input type="checkbox" id="aceite"><span>Autorizo o Mercado França a usar meu nome e WhatsApp <b>só para esta reserva</b> (confirmação e aviso de retirada).</span></label>
+      </div>
+    </section>
+
+    <section id="telaPronto" class="oculto"></section>
+  </div>
+
+  <aside class="ladoDir" id="ladoDir"></aside>
+</main>
+
+<section class="beneficios" aria-label="Por que reservar">
+  <div class="faixa">
+    <div class="beneficio"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Qualidade e Tradição</div>
+    <div class="beneficio"><svg class="ic" viewBox="0 0 24 24"><path d="M7 14a4 4 0 1 1 2-7.5A4 4 0 0 1 16 6a4 4 0 1 1 1 8v5H7z"/><path d="M7 17h10"/></svg>Pratos Especiais de Natal</div>
+    <div class="beneficio"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Reserve com Antecedência</div>
+    <div class="beneficio"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg>Confirmação pelo WhatsApp</div>
+  </div>
+</section>
+<section class="comoFunciona" id="comoFunciona">
+  <h2>Como funciona</h2>
+  <ol>
+    <li><b>Escolha os produtos</b> do cardápio e as quantidades.</li>
+    <li><b>Preencha seu nome e WhatsApp</b> — usamos só para a sua reserva.</li>
+    <li><b>Defina o dia da retirada</b> e se paga por Pix ou na loja.</li>
+    <li><b>Confirme:</b> você recebe o número da reserva na hora e a confirmação pelo WhatsApp.</li>
+  </ol>
+</section>
+
+<footer id="contato"><div class="in" id="rodape"></div></footer>
+<div class="espacoBaixo"></div>
+
+<div class="rodapeFixo" id="rodapeFixo">
+  <div class="alertaBarra" id="erroForm"></div>
+  <div class="barraVerde" id="barraVerde">
+    <button class="car" id="btCarrinho" type="button" aria-label="Ver Minha Reserva"><svg class="ic" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span class="n" id="barraN">0</span></button>
+    <button class="res" id="btResumo" type="button">Minha Reserva<b id="barraTotal">Total: R$ 0,00</b></button>
+    <button class="fin" id="barraBotao" type="button" disabled>Finalizar ›</button>
+  </div>
+  <nav class="navBaixo" aria-label="Navegação">
+    <button type="button" data-ir="inicio" class="ativo"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</button>
+    <button type="button" data-ir="cardapio"><svg class="ic" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>Cardápio</button>
+    <button type="button" data-ir="reserva"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Minha Reserva</button>
+    <button type="button" data-ir="como"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Como Funciona</button>
+  </nav>
+</div>
+<div id="camadaPainel"></div>
+
+<script src="config.js"></script>
+<script src="regras-quantidade.js"></script>
+<script src="carrinho.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

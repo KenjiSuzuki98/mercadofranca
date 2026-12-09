@@ -1,0 +1,500 @@
+// Site de reservas (Fase 2, 2026-12-09; Reservas\docs\ESCOPO-FASE2-SITE.md S1–S4, S7, S8, S11). Lê o cardápio no programinha
+// da planilha (config.js -> url), monta o carrinho (carrinho.js, mesmas contas do app) e envia a reserva. Nenhum dado de cliente
+// fica aqui: só o celular da própria pessoa guarda o carrinho e o último número (localStorage).
+// Visual v2 (09/12, imagens da Suzimar): categorias, busca, cartões com −/+, "Minha Reserva" (barra verde no celular, painel à
+// direita no computador), data de retirada no cardápio, 4 passos.
+(function () {
+  'use strict';
+  var CFG = window.RESERVAS_CONFIG || {};
+  var R = window.RegrasQuantidade, C = window.Carrinho;
+  var LS = 'reservas-site:';
+  var ICONE = { Kibe: '🥙', Carnes: '🍖', 'Carnes e Assados': '🍖', Massas: '🍝', 'Massas Recheadas': '🍝', Nhoques: '🥟',
+    Acompanhamentos: '🥗', 'Pães e Entradas': '🥖', Bebidas: '🥤', Sobremesas: '🍰', Outros: '🍽️' };
+  var DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  var cardapio = null, carrinho = null, tela = 'cardapio', escolha = { data: null, forma: null }, errosProd = {}, outraAberta = {};
+  var tocou = {}, categoria = '', busca = '', dataAberta = false, enviando = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function botao(txt, cls, fn) { var b = el('button', cls, txt); b.type = 'button'; b.onclick = fn; return b; }
+  var SVG = {
+    carrinho: '<path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
+    lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/>',
+    lapis: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>', whats: '<path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/>',
+    fone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', local: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    insta: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/>',
+  };
+  function icone(nome) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'ic'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = SVG[nome]; return s; }
+  var lsLer = function (k, p) { try { var v = localStorage.getItem(LS + k); return v ? JSON.parse(v) : p; } catch (_) { return p; } };
+  var lsGravar = function (k, v) { try { if (v == null) localStorage.removeItem(LS + k); else localStorage.setItem(LS + k, JSON.stringify(v)); } catch (_) { /* sem espaço */ } };
+  var reais = C.reais;
+  var kgTxt = function (q) { return (q / 1000).toFixed(3).replace('.', ',') + ' kg'; };
+  var qtdTxt = function (kg, q) { return kg ? (q / 1000).toFixed(3).replace('.', ',').replace(/,?0+$/, '').replace(/,$/, '') + ' kg' : q + (q === 1 ? ' unidade' : ' unidades'); };
+  function diaTxt(iso) { var d = new Date(iso + 'T12:00:00'); return DIAS[d.getDay()] + ' ' + iso.slice(8, 10) + '/' + iso.slice(5, 7); }
+  var whats = function () { return (cardapio && cardapio.whatsapp) || ''; };
+  var nomeMercado = function () { return (cardapio && cardapio.mercado) || 'Mercado França e Filhos'; };
+  var nomeCurto = function () { return ((cardapio && cardapio.campanha && cardapio.campanha.nome) || 'Natal').replace(/\s*\d{4}$/, ''); };
+  function fone(t) { var d = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return d.length < 10 ? t : '(' + d.slice(0, 2) + ') ' + d.slice(2, -4) + '-' + d.slice(-4); }
+
+  function aviso(tipo, titulo, texto, extra) {
+    var a = $('aviso'); a.textContent = '';
+    if (!tipo) return;
+    var d = el('div', 'aviso ' + tipo);
+    if (titulo) d.append(el('b', null, titulo));
+    if (texto) d.append(el('span', null, texto));
+    if (extra) d.append(extra);
+    a.append(d);
+  }
+  // O alerta fica junto do botão (barra verde no celular, painel no computador); a tela não rola sozinha.
+  function erroForm(txt) {
+    $('erroForm').textContent = txt || '';
+    Array.prototype.forEach.call(document.querySelectorAll('.erroPainel'), function (e) { e.textContent = txt || ''; });
+  }
+
+  // ---------- carregar ----------
+  function chamar(metodo, corpo) {
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : null;
+    var op = metodo === 'GET' ? { method: 'GET' } : { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) };
+    if (ctl) op.signal = ctl.signal;
+    var url = metodo === 'GET' ? CFG.url + (CFG.url.indexOf('?') >= 0 ? '&' : '?') + 'acao=cardapio&_=' + Date.now() : CFG.url;
+    return fetch(url, op).then(function (r) { return r.json(); }).finally(function () { if (t) clearTimeout(t); });
+  }
+
+  function carregar() {
+    $('carregando').classList.remove('oculto');
+    return chamar('GET').then(function (c) {
+      $('carregando').classList.add('oculto');
+      cardapio = c;
+      rodape(); topoWhats();
+      if (!c.aberto || !c.campanha || !(c.campanha.produtos || []).length) return fechado();
+      titulos();
+      carrinho = C.criar(c, R);
+      carrinho.importar(lsLer('carrinho', null));
+      if (!escolha.data || c.campanha.datas.indexOf(escolha.data) < 0) escolha.data = c.campanha.dataPadrao;
+      var ult = lsLer('ultima', null);
+      if (ult && ult.campanha === c.campanha.id && tela === 'cardapio') {
+        aviso('info', 'Você já tem a reserva nº ' + ult.numero, 'Para mudar alguma coisa nela, fale com a gente no WhatsApp. Se quiser, pode fazer outra reserva abaixo.',
+          whats() ? linkWhats('Falar no WhatsApp', 'Olá! Quero mudar a minha reserva nº ' + ult.numero + '.') : null);
+      }
+      desenharTudo();
+    }).catch(function () {
+      $('carregando').classList.add('oculto');
+      aviso('erro', 'Não conseguimos abrir o cardápio', 'Confira a internet e tente de novo.', botao('Tentar de novo', 'btClaro', function () { aviso(); carregar(); }));
+      $('rodapeFixo').classList.add('oculto');
+    });
+  }
+
+  function titulos() {
+    var curto = nomeCurto(), camp = cardapio.campanha;
+    document.title = 'Reserva de ' + curto + ' · ' + nomeMercado();
+    var h1em = document.querySelector('.hero h1 em'); if (h1em) h1em.textContent = 'Reserva de ' + curto + '!';
+    var txs = document.querySelectorAll('.selo-natal text');
+    if (txs[1]) { txs[1].textContent = curto; txs[1].setAttribute('font-size', curto.length > 6 ? String(Math.max(40, 420 / curto.length)) : '70'); }
+    $('cardapio').querySelector('h2').textContent = 'Cardápio de ' + curto;
+    var p = document.querySelector('.hero p'); if (p) p.textContent = 'Garanta os seus pratos favoritos com a qualidade do ' + nomeMercado() + '.';
+    if (camp.fecharEm) { /* o programinha recusa depois disso; aqui só avisa */ }
+  }
+
+  function fechado() {
+    $('rodapeFixo').classList.add('oculto');
+    $('grade').textContent = ''; $('cats').textContent = ''; $('ladoCat').textContent = ''; $('ladoDir').textContent = ''; $('cxDataMovel').textContent = '';
+    $('buscaMovel').classList.add('oculto');
+    aviso('info', 'Reservas pelo site encerradas', 'Fale com a gente pelo WhatsApp ou passe na loja.', whats() ? linkWhats('Falar no WhatsApp', 'Olá! Queria fazer uma encomenda.') : null);
+  }
+
+  function linkWhats(txt, msg) {
+    var a = el('a', 'btVerde'); a.append(icone('whats'), txt);
+    a.href = C.linkWhatsApp(whats(), msg); a.target = '_blank'; a.rel = 'noopener';
+    return a;
+  }
+  function topoWhats() {
+    var b = $('btWhats');
+    if (whats()) { b.href = C.linkWhatsApp(whats(), 'Olá!'); b.target = '_blank'; b.rel = 'noopener'; } else b.classList.add('oculto');
+  }
+
+  function rodape() {
+    var r = $('rodape'); r.textContent = '';
+    var col = function (titulo) { var d = el('div'); if (titulo) d.append(el('h4', null, titulo)); r.append(d); return d; };
+    var lin = function (box, ic, conteudo) { var p = el('p'); if (ic) p.append(icone(ic)); p.append(conteudo); box.append(p); return p; };
+    var m = col(null); m.className = 'marca';
+    var logo = el('img'); logo.src = 'img/logo.png'; logo.alt = nomeMercado(); logo.width = 172; logo.height = 56; m.append(logo);
+    m.append(el('p', 'script', 'Tradição, qualidade e sabor na sua ceia de ' + nomeCurto() + '!'));
+    if (whats() || CFG.telefone || CFG.instagram) {
+      var c = col('Contato e Reservas');
+      if (whats()) { var a = el('a', null, fone(whats())); a.href = C.linkWhatsApp(whats(), 'Olá!'); a.target = '_blank'; a.rel = 'noopener'; lin(c, 'whats', a); }
+      if (CFG.telefone) { var t = el('a', null, fone(CFG.telefone)); t.href = 'tel:' + String(CFG.telefone).replace(/\D/g, ''); lin(c, 'fone', t); }
+      if (CFG.instagram) { var i = el('a', null, '@' + CFG.instagram); i.href = 'https://instagram.com/' + encodeURIComponent(CFG.instagram); i.target = '_blank'; i.rel = 'noopener'; lin(c, 'insta', i); }
+    }
+    if (CFG.horario) { var h = col('Horário de Atendimento'); String(CFG.horario).split(/\s*[·|]\s*/).forEach(function (x, n) { lin(h, n ? null : 'relogio', x); }); }
+    if (CFG.endereco) {
+      var e = col('Nosso Endereço'); lin(e, 'local', CFG.endereco);
+      if (CFG.mapa) { var mp = el('a', 'btComoChegar', 'Como chegar'); mp.href = CFG.mapa; mp.target = '_blank'; mp.rel = 'noopener'; mp.prepend(icone('local')); e.append(mp); }
+    }
+    var priv = el('p', 'priv', nomeMercado() + (CFG.cnpj ? ' · CNPJ ' + CFG.cnpj : '') + ' · Seu nome e WhatsApp são usados só para a sua reserva.'); priv.style.gridColumn = '1 / -1'; r.append(priv);
+  }
+
+  // ---------- cardápio ----------
+  function secoes() {
+    var camp = cardapio.campanha, s = (camp.secoes || []).slice();
+    camp.produtos.forEach(function (p) { if (s.indexOf(p.secao || '') < 0) s.push(p.secao || ''); });
+    return s.filter(function (x) { return x && camp.produtos.some(function (p) { return (p.secao || '') === x; }); });
+  }
+  function desenharTudo() { desenharCats(); desenharGrade(); desenharData(); desenharPainel(); barra(); }
+
+  function desenharCats() {
+    var lista = [['', 'Todos', '▦']].concat(secoes().map(function (s) { return [s, s, ICONE[s] || '🍽️']; }));
+    var faz = function (box, cls, curto) {
+      box.textContent = '';
+      lista.forEach(function (x) {
+        var b = botao('', cls + (categoria === x[0] ? ' ativa' : ''), function () { categoria = x[0]; desenharCats(); desenharGrade(); });
+        b.setAttribute('aria-pressed', categoria === x[0] ? 'true' : 'false');
+        b.append(el('span', 'em', x[2]), el('span', null, curto ? x[1] : (x[0] ? x[1] : 'Todos os produtos')));
+        box.append(b);
+      });
+    };
+    faz($('cats'), 'cat', true); faz($('ladoCat'), '', false);
+  }
+
+  function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function visiveis() {
+    var b = semAcento(busca.trim());
+    return cardapio.campanha.produtos.filter(function (p) {
+      if (categoria && (p.secao || '') !== categoria) return false;
+      return !b || semAcento(p.nome + ' ' + (p.descricao || '') + ' ' + (p.secao || '')).indexOf(b) >= 0;
+    });
+  }
+  function desenharGrade() {
+    var g = $('grade'); g.textContent = '';
+    var ps = visiveis();
+    if (!ps.length) { g.append(el('div', 'vazio', busca ? 'Nenhum produto com "' + busca + '".' : 'Nenhum produto nesta categoria.')); return; }
+    ps.forEach(function (p) { g.append(cartao(p)); });
+  }
+  function mudou(p) {
+    lsGravar('carrinho', carrinho.exportar());
+    if (p) { var velho = document.querySelector('[data-prod="' + p.id + '"]'); if (velho) velho.replaceWith(cartao(p)); }
+    desenharPainel(); barra();
+    if (tela === 'dados') resumo($('resumo'));
+  }
+  function tentar(p, chave, r) {
+    if (r.erro === 'limite') errosProd[chave] = 'Temos só mais ' + qtdTxt(carrinho.ehKg(chave), r.resta) + '.';
+    else if (r.erro === 'esgotado') errosProd[chave] = 'Esgotado.';
+    else if (r.erro === 'quantidade') errosProd[chave] = 'Quantidade inválida (ex.: 1,5).';
+    else if (r.erro === 'inteiro') errosProd[chave] = 'Só números inteiros.';
+    else delete errosProd[chave];
+    mudou(p);
+    return !r.erro;
+  }
+  function selo(chave) {
+    var s = carrinho.situacao(chave);
+    return s === 'esgotado' ? el('span', 'selo esgotado', 'Esgotado') : s === 'ultimas' ? el('span', 'selo ultimas', 'Últimas unidades') : null;
+  }
+  function passoKg(p) { var b = (p.botoes && p.botoes.length ? p.botoes : [500]).slice().sort(function (a, c) { return a - c; }); return b[0] || 500; }
+
+  function cartao(p) {
+    var c = el('article', 'prod'); c.dataset.prod = p.id;
+    var img = el('img', 'foto'); img.src = 'fotos/' + p.id + '.jpg'; img.alt = p.nome; img.loading = 'lazy'; img.width = 116; img.height = 116;
+    img.onerror = function () { img.replaceWith(el('div', 'semFoto', ICONE[p.secao] || '🍽️')); };
+    c.append(img);
+    var info = el('div', 'info');
+    if (p.secao) info.append(el('span', 'pill', p.secao));
+    info.append(el('h3', null, p.nome));
+    if (p.descricao) info.append(el('div', 'desc', p.descricao));
+    if (p.tipo === 'opcoes') {
+      var pr = el('div', 'preco', 'a partir de ' + reais(Math.min.apply(null, p.opcoes.map(function (o) { return o.preco; })))); info.append(pr);
+      p.opcoes.forEach(function (o) { info.append(controle(p, p.id + ':' + o.id, o)); });
+    } else {
+      var pc = el('div', 'preco', reais(p.preco)); pc.append(el('small', null, R.ehKg(p) ? ' / kg' : ' / un')); info.append(pc);
+      var s = selo(p.id); if (s) c.append(s);
+      if (carrinho.situacao(p.id) === 'esgotado') c.classList.add('esgotado');
+      info.append(controle(p, p.id, null));
+    }
+    c.append(info);
+    return c;
+  }
+
+  // −  quantidade  +   (kg: passo do menor botão, toque no número abre "Outra"; unidade e apresentações: de 1 em 1)
+  function controle(p, k, opc) {
+    var box = el('div', opc ? 'opc' : ''), kg = !opc && R.ehKg(p), q = carrinho.qtd(k), esg = carrinho.situacao(k) === 'esgotado';
+    if (opc) {
+      var lin = el('div', 'lin'); var esq = el('span', null, opc.rotulo); var s = selo(k); if (s) { s.style.position = 'static'; s.style.marginLeft = '6px'; esq.append(s); }
+      lin.append(esq, el('span', null, reais(opc.preco))); box.append(lin);
+    }
+    var passo = kg ? passoKg(p) : 1;
+    var linha = el('div', 'passo');
+    var menos = botao('−', 'pm', function () { delete errosProd[k]; tentar(p, k, carrinho.somar(k, -Math.min(passo, q))); });
+    menos.disabled = !q; menos.setAttribute('aria-label', 'Menos ' + p.nome);
+    var meio = botao(kg ? kgTxt(q) : q + ' un', 'qtd' + (q ? '' : ' zero'), function () { if (kg && !esg) { outraAberta[k] = !outraAberta[k]; mudou(p); } });
+    if (kg) meio.setAttribute('aria-label', 'Digitar outra quantidade de ' + p.nome); else meio.tabIndex = -1;
+    var mais = botao('+', 'pm', function () { tentar(p, k, carrinho.somar(k, passo)); });
+    mais.disabled = esg; mais.setAttribute('aria-label', 'Mais ' + p.nome);
+    linha.append(menos, meio, mais); box.append(linha);
+    if (kg && outraAberta[k] && !esg) {
+      var o = el('div', 'outra'), inp = el('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.placeholder = 'Quantos kg? ex.: 2,3'; inp.setAttribute('aria-label', 'Quantos kg');
+      if (q) inp.value = (q / 1000).toFixed(3).replace('.', ',');
+      var ok = botao('OK', null, function () { if (tentar(p, k, carrinho.definir(k, inp.value))) { outraAberta[k] = false; mudou(p); } });
+      inp.onkeydown = function (e) { if (e.key === 'Enter') ok.click(); };
+      o.append(inp, ok); box.append(o);
+      setTimeout(function () { inp.focus({ preventScroll: true }); }, 0);
+    }
+    if (errosProd[k]) box.append(el('div', 'erroProd', errosProd[k]));
+    return box;
+  }
+
+  // ---------- data de retirada (passo 3, no cardápio) ----------
+  function caixaData() {
+    var camp = cardapio.campanha, box = el('div', 'cxData');
+    box.append(icone('agenda'));
+    var t = el('div', 't', 'Data de retirada:'); t.append(el('b', null, (escolha.data ? diaTxt(escolha.data) : '—') + (escolha.data === camp.dataPadrao ? ' (padrão)' : '')));
+    box.append(t);
+    if (camp.datas.length > 1) {
+      var alt = botao('', 'lnk', function () { dataAberta = !dataAberta; desenharData(); }); alt.append(icone('lapis'), dataAberta ? 'Fechar' : 'Alterar');
+      box.append(alt);
+      if (dataAberta) {
+        var ch = el('div', 'chips');
+        camp.datas.forEach(function (d) {
+          var b = botao(diaTxt(d), 'chip', function () { escolha.data = d; dataAberta = false; desenharData(); if (tela === 'dados') chipsDados(); });
+          b.setAttribute('aria-pressed', escolha.data === d ? 'true' : 'false'); ch.append(b);
+        });
+        box.append(ch);
+      }
+    }
+    return box;
+  }
+  function desenharData() {
+    var m = $('cxDataMovel'); m.textContent = ''; m.className = ''; m.append(caixaData());
+    var d = $('ladoDir').querySelector('.slotData'); if (d) { d.textContent = ''; d.append(caixaData()); }
+  }
+
+  // ---------- Minha Reserva ----------
+  function painel(movel) {
+    var box = el('div', 'painel');
+    var cab = el('div', 'cab'); cab.append(icone('carrinho'), el('span', null, 'Minha Reserva'));
+    var n = carrinho.itens().length; cab.append(el('span', 'n', String(n)));
+    if (movel) cab.append(botao('×', 'fechar', fecharCamada));
+    box.append(cab);
+    var lista = el('div', 'lista');
+    if (!n) lista.append(el('p', 'vazio', 'Nenhum produto ainda. Escolha no cardápio e toque em +.'));
+    carrinho.itens().forEach(function (i) {
+      var it = el('div', 'it'), nm = el('div', 'nm');
+      nm.append(i.nome + (i.rotulo ? ' ' + i.rotulo : '') + ' ', el('small', null, '(' + (R.ehKg(i) ? kgTxt(i.qtd) : i.qtd + ' un') + ')'), el('span', 'vl', reais(i.valor)));
+      var x = botao('', null, function () { carrinho.definir(i.chave, '0'); delete errosProd[i.chave]; var p = produto(i.chave); mudou(p); if (movel) abrirPainel(); });
+      x.append(icone('lixo')); x.setAttribute('aria-label', 'Tirar ' + i.nome);
+      it.append(nm, x); lista.append(it);
+    });
+    box.append(lista);
+    var tot = el('div', 'tot'); tot.append(el('span', null, 'Total da Reserva'), el('b', null, reais(carrinho.total()))); box.append(tot);
+    var ac = el('div', 'acoes');
+    if (tela !== 'pronto') {
+      var bt = botao('', 'btVerde', function () { if (movel) fecharCamada(); acaoPrincipal(); });
+      bt.append(icone('carrinho'), tela === 'dados' ? (enviando ? 'Enviando…' : 'Enviar reserva') : 'Finalizar Reserva');
+      bt.disabled = !n || enviando; ac.append(bt);
+      if (!movel) ac.append(el('div', 'erroPainel msgCampo'));
+    }
+    box.append(ac);
+    return box;
+  }
+  function produto(chave) { var id = String(chave).split(':')[0]; return cardapio.campanha.produtos.filter(function (p) { return p.id === id; })[0]; }
+  function desenharPainel() {
+    var d = $('ladoDir'); d.textContent = '';
+    if (!carrinho || tela === 'pronto') return;
+    d.append(painel(false));
+    var slot = el('div', 'slotData'); slot.append(caixaData()); d.append(slot);
+    erroForm($('erroForm').textContent);
+  }
+  function abrirPainel() {
+    var c = $('camadaPainel'); c.textContent = '';
+    var f = el('div', 'fundoPainel'); f.onclick = fecharCamada;
+    var p = el('div', 'painelMovel'); p.append(painel(true)); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Minha Reserva');
+    c.append(f, p);
+  }
+  function abrirMenu() {
+    var c = $('camadaPainel'); c.textContent = '';
+    var f = el('div', 'fundoPainel'); f.onclick = fecharCamada;
+    var p = el('div', 'painelMovel'), box = el('div', 'painel');
+    var cab = el('div', 'cab'); cab.append(el('span', null, 'Menu'), botao('×', 'fechar', fecharCamada)); cab.lastChild.style.marginLeft = 'auto';
+    var l = el('div', 'lista');
+    [['inicio', 'Início'], ['cardapio', 'Cardápio'], ['reserva', 'Minha Reserva'], ['como', 'Como Funciona'], ['contato', 'Contato']].forEach(function (x) {
+      var b = botao(x[1], 'it', function () { fecharCamada(); ir(x[0]); }); b.style.width = '100%'; b.style.fontSize = '18px'; b.style.fontWeight = '700'; l.append(b);
+    });
+    box.append(cab, l); p.append(box); c.append(f, p);
+  }
+  function fecharCamada() { $('camadaPainel').textContent = ''; }
+  function ir(onde) {
+    Array.prototype.forEach.call(document.querySelectorAll('.navBaixo button'), function (b) { b.classList.toggle('ativo', b.dataset.ir === onde); });
+    if (onde === 'inicio') return window.scrollTo(0, 0);
+    if (onde === 'reserva') return carrinho ? abrirPainel() : null;
+    if (onde === 'cardapio') { if (tela === 'dados') mostrar('cardapio'); return $('cardapio').scrollIntoView(); }
+    if (onde === 'como') return $('comoFunciona').scrollIntoView();
+    if (onde === 'contato') return $('contato').scrollIntoView();
+  }
+
+  // ---------- barra verde (celular) e passos ----------
+  function acaoPrincipal() { if (tela === 'cardapio') irDados(); else if (tela === 'dados') enviar(); }
+  function barra() {
+    var f = $('rodapeFixo');
+    if (tela === 'pronto' || !carrinho) { f.classList.add('oculto'); return; }
+    f.classList.remove('oculto');
+    var n = carrinho.itens().length;
+    $('barraN').textContent = String(n);
+    $('barraTotal').textContent = 'Total: ' + reais(carrinho.total());
+    var bt = $('barraBotao');
+    bt.textContent = tela === 'dados' ? (enviando ? 'Enviando…' : 'Enviar ›') : 'Finalizar ›';
+    bt.disabled = !n || enviando;
+  }
+  function passos(n) {
+    Array.prototype.forEach.call(document.querySelectorAll('#passos li[data-p]'), function (li) {
+      var p = Number(li.dataset.p);
+      li.classList.toggle('atual', p === n); li.classList.toggle('feito', p < n);
+      if (p === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+  }
+  function mostrar(t) {
+    tela = t;
+    $('telaCardapio').classList.toggle('oculto', t !== 'cardapio');
+    $('telaDados').classList.toggle('oculto', t !== 'dados');
+    $('telaPronto').classList.toggle('oculto', t !== 'pronto');
+    $('layout').classList.toggle('semLado', t !== 'cardapio');
+    passos(t === 'cardapio' ? 1 : t === 'dados' ? 2 : 4);
+    $('passos').scrollIntoView();
+    desenharPainel(); barra();
+  }
+
+  // ---------- seus dados ----------
+  function irDados() {
+    aviso(); erroForm('');
+    var cli = lsLer('cliente', {});
+    if (!$('nome').value && cli.nome) $('nome').value = cli.nome;
+    if (!$('telefone').value && cli.telefone) $('telefone').value = cli.telefone;
+    resumo($('resumo'));
+    chipsDados();
+    tocou = {}; validar(false);
+    mostrar('dados');
+  }
+  function chipsDados() {
+    var camp = cardapio.campanha;
+    opcoes($('datas'), camp.datas.map(function (d) { return [d, diaTxt(d) + (d === camp.dataPadrao ? ' (padrão)' : '')]; }), 'data');
+    opcoes($('formas'), (camp.formas || []).map(function (f) { return [f, f === 'Na retirada' ? 'Pagar na retirada' : f]; }), 'forma');
+  }
+  function resumo(box) {
+    box.textContent = '';
+    carrinho.itens().forEach(function (i) {
+      var l = el('div', 'linha');
+      l.append(el('span', null, i.nome + (i.rotulo ? ' ' + i.rotulo : '') + ' — ' + qtdTxt(R.ehKg(i), i.qtd)), el('span', null, reais(i.valor)));
+      box.append(l);
+    });
+    var t = el('div', 'linha total'); t.append(el('span', null, 'Total'), el('span', null, reais(carrinho.total()))); box.append(t);
+  }
+  function opcoes(box, lista, campo) {
+    box.textContent = '';
+    lista.forEach(function (x) {
+      var b = botao(x[1], 'chip', function () { escolha[campo] = x[0]; opcoes(box, lista, campo); if (campo === 'data') desenharData(); validar(false); });
+      b.setAttribute('aria-pressed', escolha[campo] === x[0] ? 'true' : 'false');
+      box.append(b);
+    });
+  }
+  function validar(tudo) {
+    var nome = $('nome').value.trim(), tel = $('telefone').value, erros = [];
+    var eNome = !R.nomeValido(nome) ? 'Digite seu nome.' : '';
+    var eTel = !R.normalizarTelefone(tel, '17') ? 'Celular com DDD, ex.: (17) 99123-4567.' : '';
+    var mostraN = tudo || tocou.nome, mostraT = tudo || tocou.tel;
+    $('erroNome').textContent = mostraN ? eNome : ''; $('nome').classList.toggle('invalido', !!(mostraN && eNome));
+    $('erroTel').textContent = mostraT ? eTel : ''; $('telefone').classList.toggle('invalido', !!(mostraT && eTel));
+    if (eNome) erros.push('nome'); if (eTel) erros.push('celular');
+    if (!escolha.data) erros.push('dia da retirada');
+    if (!escolha.forma) erros.push('pagamento');
+    if (!$('aceite').checked) erros.push('autorização');
+    if (tudo) erroForm(erros.length ? 'Falta: ' + erros.join(', ') + '.' : '');
+    else if (!erros.length) erroForm('');
+    return !erros.length;
+  }
+  $('nome').addEventListener('blur', function () { tocou.nome = true; validar(false); });
+  $('telefone').addEventListener('blur', function () {
+    tocou.tel = true; var n = R.normalizarTelefone($('telefone').value, '17'); if (n) $('telefone').value = fone(n); validar(false);
+  });
+  $('nome').addEventListener('input', function () { validar(false); });
+  $('telefone').addEventListener('input', function () { validar(false); });
+  $('aceite').addEventListener('change', function () { validar(false); });
+  $('voltar1').onclick = function () { aviso(); erroForm(''); mostrar('cardapio'); desenharGrade(); };
+  $('busca').addEventListener('input', function () { busca = $('busca').value; if (cardapio && carrinho) desenharGrade(); });
+  $('barraBotao').onclick = acaoPrincipal;
+  $('btCarrinho').onclick = function () { if (carrinho) abrirPainel(); };
+  $('btResumo').onclick = function () { if (carrinho) abrirPainel(); };
+  $('btMenu').onclick = abrirMenu;
+  Array.prototype.forEach.call(document.querySelectorAll('.navBaixo button'), function (b) { b.onclick = function () { ir(b.dataset.ir); }; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharCamada(); });
+
+  var MSG = {
+    nome: 'Confira o seu nome.', telefone: 'Confira o celular (com DDD).', aceite: 'Marque a autorização para continuar.', vazio: 'Escolha pelo menos um produto.',
+    data: 'Escolha o dia da retirada.', fechado: 'As reservas pelo site acabaram de ser encerradas.', muitas: 'Muita gente reservando agora. Tente de novo em 1 minuto.',
+  };
+  function fimEnvio() { enviando = false; barra(); desenharPainel(); }
+  function enviar() {
+    if (enviando || !validar(true)) return;
+    enviando = true; barra(); desenharPainel();
+    var nome = $('nome').value.trim(), tel = $('telefone').value;
+    lsGravar('cliente', { nome: nome, telefone: tel });
+    var corpo = carrinho.pedido({ nome: nome, telefone: tel, dataRetirada: escolha.data, forma: escolha.forma, aceite: true, site: $('site').value });
+    chamar('POST', corpo).then(function (r) {
+      enviando = false;
+      if (r.ok) {
+        var ult = { numero: r.numero, total: r.total, campanha: cardapio.campanha.id, data: r.dataRetirada, forma: escolha.forma, nome: nome, itens: carrinho.itens() };
+        lsGravar('ultima', ult); lsGravar('carrinho', null);
+        carrinho.limpar();
+        pronto(ult);
+        return;
+      }
+      if (r.erro === 'esgotado' || r.erro === 'produto') {
+        var p = (cardapio.campanha.produtos || []).filter(function (x) { return x.id === r.produto; })[0];
+        return carregar().then(function () {
+          mostrar('cardapio');
+          aviso('erro', 'Um produto acabou de esgotar', (p ? p.nome : 'Um item') + ' não tem mais a quantidade escolhida. Ajuste e continue.');
+        });
+      }
+      if (r.erro === 'fechado') return carregar().then(function () { mostrar('cardapio'); });
+      fimEnvio(); erroForm(MSG[r.erro] || 'Não foi possível enviar. Tente de novo.');
+    }).catch(function () {
+      fimEnvio(); erroForm('Sem conexão. Confira a internet e toque em Enviar de novo.');
+    });
+  }
+
+  // ---------- pronto (passo 4) ----------
+  function pronto(u) {
+    var box = $('telaPronto'); box.textContent = '';
+    var c1 = el('div', 'cartao');
+    c1.append(el('div', 'aviso ok', '✅ Reserva feita! Guarde o número abaixo.'));
+    c1.append(el('div', null, 'Número da sua reserva'), el('div', 'numeroRes', 'nº ' + u.numero));
+    c1.append(el('div', null, 'Retirada: ' + diaTxt(u.data) + ' · ' + nomeMercado()));
+    var lista = el('div'); lista.style.marginTop = '12px';
+    u.itens.forEach(function (i) { var l = el('div', 'linha'); l.append(el('span', null, i.nome + (i.rotulo ? ' ' + i.rotulo : '') + ' — ' + qtdTxt(R.ehKg(i), i.qtd)), el('span', null, reais(i.valor))); lista.append(l); });
+    var t = el('div', 'linha total'); t.append(el('span', null, 'Total'), el('span', null, reais(u.total))); lista.append(t);
+    c1.append(lista);
+    box.append(c1);
+    var c2 = el('div', 'cartao');
+    if (u.forma === 'Pix' && cardapio.pix) {
+      c2.append(el('h2', null, 'Pague com Pix'), el('div', null, 'Valor: ' + reais(u.total)), el('div', null, 'Chave Pix:'));
+      c2.append(el('div', 'pix', cardapio.pix));
+      var copiou = el('div', 'msgCampo'), pilha = el('div', 'pilha');
+      pilha.append(botao('📋 Copiar chave Pix', 'btClaro', function () {
+        var fim = function () { copiou.style.color = '#11542D'; copiou.textContent = 'Chave copiada! Cole no app do seu banco.'; };
+        if (navigator.clipboard) navigator.clipboard.writeText(cardapio.pix).then(fim, function () { copiou.textContent = 'Segure o dedo na chave para copiar.'; });
+        else copiou.textContent = 'Segure o dedo na chave para copiar.';
+      }), copiou);
+      if (whats()) pilha.append(linkWhats('Enviar comprovante pelo WhatsApp', C.mensagemComprovante(u, cardapio, u.nome)));
+      c2.append(pilha);
+    } else {
+      c2.append(el('h2', null, u.forma === 'Pix' ? 'Pagamento' : 'Pague na retirada'),
+        el('div', null, u.forma === 'Pix' ? 'Vamos mandar a chave Pix pelo WhatsApp.' : 'É só pagar no caixa quando buscar a sua encomenda.'));
+      if (whats()) { var w = linkWhats('Falar com o mercado', 'Olá! Fiz a reserva nº ' + u.numero + ' pelo site.'); w.style.marginTop = '12px'; c2.append(w); }
+    }
+    c2.append(el('p', 'desc', 'Vamos confirmar a sua reserva pelo WhatsApp. Qualquer mudança, é só chamar a gente.'));
+    box.append(c2);
+    box.append(botao('Fazer outra reserva', 'btClaro', function () { aviso(); mostrar('cardapio'); desenharTudo(); }));
+    mostrar('pronto');
+  }
+
+  if (!CFG.url || !R || !C) { aviso('erro', 'Site em manutenção', 'Tente mais tarde.'); return; }
+  carregar();
+})();
