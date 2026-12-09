@@ -33,7 +33,7 @@
   var kgTxt = function (q) { return (q / 1000).toFixed(3).replace('.', ',') + ' kg'; };
   var qtdTxt = function (kg, q) { return kg ? (q / 1000).toFixed(3).replace('.', ',').replace(/,?0+$/, '').replace(/,$/, '') + ' kg' : q + (q === 1 ? ' unidade' : ' unidades'); };
   function diaTxt(iso) { var d = new Date(iso + 'T12:00:00'); return DIAS[d.getDay()] + ' ' + iso.slice(8, 10) + '/' + iso.slice(5, 7); }
-  var whats = function () { return (cardapio && cardapio.whatsapp) || ''; };
+  var whats = function () { return (cardapio && cardapio.whatsapp) || CFG.whatsapp || ''; };
   var nomeMercado = function () { return (cardapio && cardapio.mercado) || 'Mercado França e Filhos'; };
   var nomeCurto = function () { return ((cardapio && cardapio.campanha && cardapio.campanha.nome) || 'Natal').replace(/\s*\d{4}$/, ''); };
   function fone(t) { var d = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return d.length < 10 ? t : '(' + d.slice(0, 2) + ') ' + d.slice(2, -4) + '-' + d.slice(-4); }
