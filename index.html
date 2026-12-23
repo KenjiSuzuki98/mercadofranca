@@ -100,7 +100,9 @@
   .selo { position: absolute; top: 14px; left: 14px; font-size: 11.5px; font-weight: 800; border-radius: 99px; padding: 3px 9px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
   .selo.ultimas { background: var(--amarelo); color: #3b2a00; }
   .selo.esgotado { background: #555; color: #fff; }
-  .prod.esgotado .foto { filter: grayscale(1) opacity(.6); }
+  .prod.esgotado { filter: grayscale(1); background: #ECECEC; }
+  .prod.esgotado .foto { opacity: .55; }
+  .prod.esgotado h3, .prod.esgotado .preco, .opc.esgotado .lin, .opc.esgotado .lin > span:last-child { color: #6b6b6b; }
   .passo { display: flex; align-items: center; margin-top: 6px; }
   .passo button.pm { width: 44px; height: 42px; border-radius: 10px; background: linear-gradient(180deg, var(--vermelho-vivo), var(--vermelho)); color: #fff; font-size: 24px; font-weight: 700; line-height: 1; }
   .passo button.pm:disabled { background: #D9CFC3; }

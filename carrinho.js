@@ -25,6 +25,12 @@
       if (l <= 0) return 'esgotado';
       return l <= (ehKg(k) ? 3000 : 5) ? 'ultimas' : 'ok';
     }
+    // Esgotados (23/12): sem nada restando em nenhuma apresentação = indisponível; vai para o fim da lista.
+    function indisponivel(p) {
+      var ks = p.tipo === 'opcoes' ? (p.opcoes || []).map(function (o) { return p.id + ':' + o.id; }) : [p.id];
+      return ks.length > 0 && ks.every(function (k) { return situacao(k) === 'esgotado'; });
+    }
+    function ordenar(ps) { return ps.filter(function (p) { return !indisponivel(p); }).concat(ps.filter(indisponivel)); }
     function colocar(k, novo) {
       if (!porChave[k]) return { erro: 'produto' };
       if (novo < 0) novo = 0;
@@ -58,7 +64,7 @@
         itens: itens().map(function (i) { return { produto: i.produto, opcao: i.opcao || undefined, qtd: R.ehKg(i) ? i.qtd / 1000 : i.qtd }; }) };
     }
     return {
-      qtd: function (k) { return qtd[k] || 0; }, somar: somar, definir: definir, situacao: situacao, limite: limite, ehKg: ehKg,
+      qtd: function (k) { return qtd[k] || 0; }, somar: somar, definir: definir, situacao: situacao, indisponivel: indisponivel, ordenar: ordenar, limite: limite, ehKg: ehKg,
       itens: itens, total: total, pedido: pedido, vazio: function () { return !itens().length; },
       limpar: function () { qtd = {}; },
       exportar: function () { return { campanha: camp.id, qtd: Object.assign({}, qtd) }; },
@@ -77,7 +83,7 @@
     return 'Olá! Sou ' + (nome || 'cliente') + '. Fiz a reserva nº ' + res.numero + ' (' + cardapio.campanha.nome + ') pelo site, no valor de ' +
       reais(res.total) + '. Segue o comprovante do Pix.';
   }
-  var linkWhatsApp = function (numero, texto) { return 'https://wa.me/' + String(numero || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(texto); };
+  var linkWhatsApp = function (numero, texto) { return 'https://api.whatsapp.com/send?phone=' + String(numero || '').replace(/\D/g, '') + '&text=' + encodeURIComponent(texto); };
 
   var api = { criar: criar, reais: reais, mensagemComprovante: mensagemComprovante, linkWhatsApp: linkWhatsApp };
   if (typeof module === 'object' && module.exports) module.exports = api;

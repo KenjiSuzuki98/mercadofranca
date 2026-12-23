@@ -170,7 +170,7 @@
     var g = $('grade'); g.textContent = '';
     var ps = visiveis();
     if (!ps.length) { g.append(el('div', 'vazio', busca ? 'Nenhum produto com "' + busca + '".' : 'Nenhum produto nesta categoria.')); return; }
-    ps.forEach(function (p) { g.append(cartao(p)); });
+    carrinho.ordenar(ps).forEach(function (p) { g.append(cartao(p)); }); // 23/12: esgotados no fim
   }
   function mudou(p) {
     lsGravar('carrinho', carrinho.exportar());
@@ -180,7 +180,7 @@
   }
   function tentar(p, chave, r) {
     if (r.erro === 'limite') errosProd[chave] = 'Temos só mais ' + qtdTxt(carrinho.ehKg(chave), r.resta) + '.';
-    else if (r.erro === 'esgotado') errosProd[chave] = 'Esgotado.';
+    else if (r.erro === 'esgotado') errosProd[chave] = 'Indisponível.';
     else if (r.erro === 'quantidade') errosProd[chave] = 'Quantidade inválida (ex.: 1,5).';
     else if (r.erro === 'inteiro') errosProd[chave] = 'Só números inteiros.';
     else delete errosProd[chave];
@@ -189,12 +189,13 @@
   }
   function selo(chave) {
     var s = carrinho.situacao(chave);
-    return s === 'esgotado' ? el('span', 'selo esgotado', 'Esgotado') : s === 'ultimas' ? el('span', 'selo ultimas', 'Últimas unidades') : null;
+    return s === 'esgotado' ? el('span', 'selo esgotado', 'Indisponível') : s === 'ultimas' ? el('span', 'selo ultimas', 'Últimas unidades') : null;
   }
   function passoKg(p) { var b = (p.botoes && p.botoes.length ? p.botoes : [500]).slice().sort(function (a, c) { return a - c; }); return b[0] || 500; }
 
+  function semSaldo(p, o) { return carrinho.situacao(p.id + ':' + o.id) === 'esgotado' ? 1 : 0; }
   function cartao(p) {
-    var c = el('article', 'prod'); c.dataset.prod = p.id;
+    var fora = carrinho.indisponivel(p), c = el('article', 'prod' + (fora ? ' esgotado' : '')); c.dataset.prod = p.id;
     var img = el('img', 'foto'); img.src = 'fotos/' + p.id + '.jpg'; img.alt = p.nome; img.loading = 'lazy'; img.width = 116; img.height = 116;
     img.onerror = function () { img.replaceWith(el('div', 'semFoto', ICONE[p.secao] || '🍽️')); };
     c.append(img);
@@ -204,12 +205,12 @@
     if (p.descricao) info.append(el('div', 'desc', p.descricao));
     if (p.tipo === 'opcoes') {
       var pr = el('div', 'preco', 'a partir de ' + reais(Math.min.apply(null, p.opcoes.map(function (o) { return o.preco; })))); info.append(pr);
-      p.opcoes.forEach(function (o) { info.append(controle(p, p.id + ':' + o.id, o)); });
+      if (fora) c.append(selo(p.id + ':' + p.opcoes[0].id));
+      p.opcoes.slice().sort(function (a, b) { return semSaldo(p, a) - semSaldo(p, b); }).forEach(function (o) { info.append(controle(p, p.id + ':' + o.id, o)); });
     } else {
       var pc = el('div', 'preco', reais(p.preco)); pc.append(el('small', null, R.ehKg(p) ? ' / kg' : ' / un')); info.append(pc);
       var s = selo(p.id); if (s) c.append(s);
-      if (carrinho.situacao(p.id) === 'esgotado') c.classList.add('esgotado');
-      info.append(controle(p, p.id, null));
+      if (!fora) info.append(controle(p, p.id, null));
     }
     c.append(info);
     return c;
@@ -221,6 +222,7 @@
     if (opc) {
       var lin = el('div', 'lin'); var esq = el('span', null, opc.rotulo); var s = selo(k); if (s) { s.style.position = 'static'; s.style.marginLeft = '6px'; esq.append(s); }
       lin.append(esq, el('span', null, reais(opc.preco))); box.append(lin);
+      if (esg && !q) { box.classList.add('esgotado'); return box; }
     }
     var passo = kg ? passoKg(p) : 1;
     var linha = el('div', 'passo');
