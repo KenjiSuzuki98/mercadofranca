@@ -72,14 +72,17 @@
       if (!c.aberto || !c.campanha || !(c.campanha.produtos || []).length) return fechado();
       titulos();
       carrinho = C.criar(c, R);
-      carrinho.importar(lsLer('carrinho', null));
+      if (!escolha.data) escolha.data = lsLer('data', null); // a data vai junto com o carrinho guardado
       if (!escolha.data || c.campanha.datas.indexOf(escolha.data) < 0) escolha.data = c.campanha.dataPadrao;
+      carrinho.definirData(escolha.data);
+      carrinho.importar(lsLer('carrinho', null));
       var ult = lsLer('ultima', null);
       if (ult && ult.campanha === c.campanha.id && tela === 'cardapio') {
         aviso('info', 'Você já tem a reserva nº ' + ult.numero, 'Para mudar alguma coisa nela, fale com a gente no WhatsApp. Se quiser, pode fazer outra reserva abaixo.',
           whats() ? linkWhats('Falar no WhatsApp', 'Olá! Quero mudar a minha reserva nº ' + ult.numero + '.') : null);
       }
       desenharTudo();
+      conferirCarrinho();
     }).catch(function () {
       $('carregando').classList.add('oculto');
       aviso('erro', 'Não conseguimos abrir o cardápio', 'Confira a internet e tente de novo.', botao('Tentar de novo', 'btClaro', function () { aviso(); carregar(); }));
@@ -103,6 +106,47 @@
     $('grade').textContent = ''; $('cats').textContent = ''; $('ladoCat').textContent = ''; $('ladoDir').textContent = ''; $('cxDataMovel').textContent = '';
     $('buscaMovel').classList.add('oculto');
     aviso('info', 'Reservas pelo site encerradas', 'Fale com a gente pelo WhatsApp ou passe na loja.', whats() ? linkWhats('Falar no WhatsApp', 'Olá! Queria fazer uma encomenda.') : null);
+  }
+
+  // ---------- produto que não tem na data escolhida (23/12, pedido da Suzimar) ----------
+  // Cobre a tela e só sai tirando do carrinho ou mudando para uma data que tem tudo. volta = a data de antes, se acabou de trocar.
+  function hojeIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function conferirCarrinho(volta) {
+    var velho = $('avisoData'), l = carrinho ? carrinho.conflitos() : [];
+    if (velho) velho.remove();
+    if (!l.length) return false;
+    var f = el('div', 'fundoAviso'), box = el('div', 'avisoData'); f.id = 'avisoData';
+    box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Produto indisponível para a data escolhida');
+    var cab = el('div', 'cabAviso'); cab.append(el('span', 'sinal', '⛔'), el('b', null, 'Não temos para ' + diaTxt(escolha.data) + '!')); box.append(cab);
+    var corpo = el('div', 'corpoAviso'), ul = el('ul');
+    corpo.append(el('p', null, 'Para retirar nesse dia, tire do carrinho:'));
+    l.forEach(function (x) {
+      var li = el('li'), kg = R.ehKg(x);
+      li.append(el('b', null, x.nome + (x.rotulo ? ' ' + x.rotulo : '')), el('span', null, x.fica ? 'Você escolheu ' + qtdTxt(kg, x.qtd) + ' e só temos ' + qtdTxt(kg, x.fica) + '.' : 'Esgotado nesse dia (você escolheu ' + qtdTxt(kg, x.qtd) + ').'));
+      ul.append(li);
+    });
+    corpo.append(ul);
+    var tirar = botao('Tirar do carrinho', 'btTirar', function () {
+      carrinho.ajustar(); errosProd = {}; f.remove(); lsGravar('carrinho', carrinho.exportar());
+      if (tela === 'dados' && carrinho.vazio()) mostrar('cardapio');
+      desenharTudo(); if (tela === 'dados') resumo($('resumo'));
+    });
+    corpo.append(tirar);
+    if (l.some(function (x) { return x.fica; })) corpo.append(el('p', 'desc', 'Do que ainda tem, deixamos no carrinho a quantidade que temos.'));
+    var datas = carrinho.datasLivres().filter(function (d) { return d >= hojeIso(); });
+    if (volta && datas.indexOf(volta) >= 0) datas = [volta];
+    datas.slice(0, 2).forEach(function (d) { corpo.append(botao((d === volta ? 'Voltar para ' : 'Mudar a retirada para ') + diaTxt(d), 'btClaro', function () { f.remove(); trocarData(d); })); });
+    box.append(corpo); f.append(box); document.body.append(f);
+    tirar.focus({ preventScroll: true });
+    return true;
+  }
+  function trocarData(d) {
+    var antes = escolha.data;
+    escolha.data = d; dataAberta = false; errosProd = {}; lsGravar('data', d);
+    carrinho.definirData(d);
+    desenharGrade(); desenharData(); desenharPainel(); barra();
+    if (tela === 'dados') { chipsDados(); validar(false); }
+    conferirCarrinho(antes);
   }
 
   function linkWhats(txt, msg) {
@@ -189,10 +233,16 @@
   }
   function selo(chave) {
     var s = carrinho.situacao(chave);
-    return s === 'esgotado' ? el('span', 'selo esgotado', 'Indisponível') : s === 'ultimas' ? el('span', 'selo ultimas', 'Últimas unidades') : null;
+    return s === 'esgotado' ? el('span', 'selo esgotado', 'Indisponível' + (carrinho.datasCom(chave).length ? ' em ' + escolha.data.slice(8, 10) + '/' + escolha.data.slice(5, 7) : '')) : s === 'ultimas' ? el('span', 'selo ultimas', 'Últimas unidades') : null;
   }
   function passoKg(p) { var b = (p.botoes && p.botoes.length ? p.botoes : [500]).slice().sort(function (a, c) { return a - c; }); return b[0] || 500; }
 
+  // Esgotado na data escolhida, mas tem em outra: diz qual (23/12).
+  function temOutraData(p, o) {
+    var ks = o ? [p.id + ':' + o.id] : p.tipo === 'opcoes' ? p.opcoes.map(function (x) { return p.id + ':' + x.id; }) : [p.id];
+    var ds = cardapio.campanha.datas.filter(function (d) { return d >= hojeIso() && ks.some(function (k) { return carrinho.datasCom(k).indexOf(d) >= 0; }); });
+    return ds.length ? 'Tem para retirar em ' + ds.map(function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }).join(' e ') : '';
+  }
   function semSaldo(p, o) { return carrinho.situacao(p.id + ':' + o.id) === 'esgotado' ? 1 : 0; }
   function cartao(p) {
     var fora = carrinho.indisponivel(p), c = el('article', 'prod' + (fora ? ' esgotado' : '')); c.dataset.prod = p.id;
@@ -203,6 +253,7 @@
     if (p.secao) info.append(el('span', 'pill', p.secao));
     info.append(el('h3', null, p.nome));
     if (p.descricao) info.append(el('div', 'desc', p.descricao));
+    if (fora) { var tem = temOutraData(p); if (tem) info.append(el('div', 'temOutra', tem)); }
     if (p.tipo === 'opcoes') {
       var pr = el('div', 'preco', 'a partir de ' + reais(Math.min.apply(null, p.opcoes.map(function (o) { return o.preco; })))); info.append(pr);
       if (fora) c.append(selo(p.id + ':' + p.opcoes[0].id));
@@ -222,7 +273,7 @@
     if (opc) {
       var lin = el('div', 'lin'); var esq = el('span', null, opc.rotulo); var s = selo(k); if (s) { s.style.position = 'static'; s.style.marginLeft = '6px'; esq.append(s); }
       lin.append(esq, el('span', null, reais(opc.preco))); box.append(lin);
-      if (esg && !q) { box.classList.add('esgotado'); return box; }
+      if (esg && !q) { box.classList.add('esgotado'); var to = carrinho.indisponivel(p) ? '' : temOutraData(p, opc); if (to) box.append(el('div', 'temOutra', to)); return box; }
     }
     var passo = kg ? passoKg(p) : 1;
     var linha = el('div', 'passo');
@@ -257,7 +308,7 @@
       if (dataAberta) {
         var ch = el('div', 'chips');
         camp.datas.forEach(function (d) {
-          var b = botao(diaTxt(d), 'chip', function () { escolha.data = d; dataAberta = false; desenharData(); if (tela === 'dados') chipsDados(); });
+          var b = botao(diaTxt(d), 'chip', function () { trocarData(d); });
           b.setAttribute('aria-pressed', escolha.data === d ? 'true' : 'false'); ch.append(b);
         });
         box.append(ch);
@@ -366,6 +417,7 @@
 
   // ---------- seus dados ----------
   function irDados() {
+    if (conferirCarrinho()) return;
     aviso(); erroForm('');
     var cli = lsLer('cliente', {});
     if (!$('nome').value && cli.nome) $('nome').value = cli.nome;
@@ -392,7 +444,7 @@
   function opcoes(box, lista, campo) {
     box.textContent = '';
     lista.forEach(function (x) {
-      var b = botao(x[1], 'chip', function () { escolha[campo] = x[0]; opcoes(box, lista, campo); if (campo === 'data') desenharData(); validar(false); });
+      var b = botao(x[1], 'chip', function () { if (campo === 'data') return trocarData(x[0]); escolha[campo] = x[0]; opcoes(box, lista, campo); validar(false); });
       b.setAttribute('aria-pressed', escolha[campo] === x[0] ? 'true' : 'false');
       box.append(b);
     });
@@ -434,7 +486,7 @@
   };
   function fimEnvio() { enviando = false; barra(); desenharPainel(); }
   function enviar() {
-    if (enviando || !validar(true)) return;
+    if (enviando || conferirCarrinho() || !validar(true)) return;
     enviando = true; barra(); desenharPainel();
     var nome = $('nome').value.trim(), tel = $('telefone').value;
     lsGravar('cliente', { nome: nome, telefone: tel });
@@ -443,7 +495,7 @@
       enviando = false;
       if (r.ok) {
         var ult = { numero: r.numero, total: r.total, campanha: cardapio.campanha.id, data: r.dataRetirada, forma: escolha.forma, nome: nome, itens: carrinho.itens() };
-        lsGravar('ultima', ult); lsGravar('carrinho', null);
+        lsGravar('ultima', ult); lsGravar('carrinho', null); lsGravar('data', null);
         carrinho.limpar();
         pronto(ult);
         return;
@@ -452,6 +504,7 @@
         var p = (cardapio.campanha.produtos || []).filter(function (x) { return x.id === r.produto; })[0];
         return carregar().then(function () {
           mostrar('cardapio');
+          if (conferirCarrinho()) return; // o aviso grande já diz o que tirar
           aviso('erro', 'Um produto acabou de esgotar', (p ? p.nome : 'Um item') + ' não tem mais a quantidade escolhida. Ajuste e continue.');
         });
       }

@@ -6,7 +6,7 @@
 
   function criar(cardapio, R) {
     var camp = cardapio.campanha || { produtos: [] };
-    var resta = cardapio.resta || {};
+    var resta = cardapio.resta || {}, porData = cardapio.restaPorData || null, dataAtual = null; // 23/12: saldo por data de retirada
     var porChave = {}, ordem = [];
     (camp.produtos || []).forEach(function (p) {
       if (p.tipo === 'opcoes') (p.opcoes || []).forEach(function (o) {
@@ -18,7 +18,18 @@
     var qtd = {};
 
     var ehKg = function (k) { return !!porChave[k] && R.ehKg(porChave[k].produto); };
-    var limite = function (k) { return resta[k] == null ? null : Math.max(0, resta[k]); };
+    function saldoNa(k, d) { var m = porData && d ? porData[d] || {} : resta; return m[k] == null ? null : Math.max(0, m[k]); }
+    var limite = function (k) { return saldoNa(k, dataAtual); };
+    function definirData(d) { dataAtual = d || null; }
+    // O que está no carrinho e não tem (tudo) na data: fica = quanto pode continuar.
+    function conflitosNa(d) {
+      return itens().filter(function (i) { var l = saldoNa(i.chave, d); return l != null && i.qtd > l; }).map(function (i) { return Object.assign({}, i, { fica: saldoNa(i.chave, d) }); });
+    }
+    var conflitos = function () { return conflitosNa(dataAtual); };
+    function ajustar() { conflitos().forEach(function (x) { if (x.fica) qtd[x.chave] = x.fica; else delete qtd[x.chave]; }); }
+    var outras = function (f) { return porData ? (camp.datas || []).filter(function (d) { return d !== dataAtual && f(d); }) : []; };
+    var datasLivres = function () { return outras(function (d) { return !conflitosNa(d).length; }); };       // o carrinho inteiro cabe
+    var datasCom = function (k) { return outras(function (d) { var l = saldoNa(k, d); return l == null || l > 0; }); }; // tem o produto
     function situacao(k) {
       var l = limite(k);
       if (l == null) return 'ok';
@@ -64,13 +75,14 @@
         itens: itens().map(function (i) { return { produto: i.produto, opcao: i.opcao || undefined, qtd: R.ehKg(i) ? i.qtd / 1000 : i.qtd }; }) };
     }
     return {
-      qtd: function (k) { return qtd[k] || 0; }, somar: somar, definir: definir, situacao: situacao, indisponivel: indisponivel, ordenar: ordenar, limite: limite, ehKg: ehKg,
+      qtd: function (k) { return qtd[k] || 0; }, somar: somar, definir: definir, situacao: situacao, definirData: definirData, conflitos: conflitos, ajustar: ajustar, datasLivres: datasLivres, datasCom: datasCom,
+      indisponivel: indisponivel, ordenar: ordenar, limite: limite, ehKg: ehKg,
       itens: itens, total: total, pedido: pedido, vazio: function () { return !itens().length; },
       limpar: function () { qtd = {}; },
       exportar: function () { return { campanha: camp.id, qtd: Object.assign({}, qtd) }; },
       importar: function (g) {
         if (!g || g.campanha !== camp.id) return;
-        Object.keys(g.qtd || {}).forEach(function (k) { if (porChave[k] && g.qtd[k] > 0) colocar(k, Math.floor(g.qtd[k])); });
+        Object.keys(g.qtd || {}).forEach(function (k) { if (porChave[k] && g.qtd[k] >= 1) qtd[k] = Math.floor(g.qtd[k]); /* sem cortar: o aviso mostra o que esgotou */ });
       },
     };
   }

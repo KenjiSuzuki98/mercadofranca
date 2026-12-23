@@ -147,6 +147,17 @@
     display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; box-shadow: 0 4px 10px rgba(20, 92, 38, .3); }
   .btVerde:disabled { background: #BDB3A7; box-shadow: none; }
   .btClaro { width: 100%; min-height: 52px; border-radius: 14px; background: #fff; border: 2px solid var(--preto); font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+  /* aviso que obriga a tirar do carrinho (23/12) */
+  .fundoAviso { position: fixed; inset: 0; background: rgba(30, 10, 5, .78); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .avisoData { background: #fff; border: 4px solid var(--vermelho-vivo); border-radius: 20px; width: 100%; max-width: 460px; max-height: 92vh; overflow: auto; }
+  .cabAviso { background: var(--vermelho-vivo); color: #fff; padding: 14px 16px; text-align: center; font-size: 24px; line-height: 1.15; }
+  .cabAviso .sinal { display: block; font-size: 42px; line-height: 1.1; }
+  .corpoAviso { padding: 14px 16px 16px; font-size: 17px; }
+  .corpoAviso p { margin: 0 0 8px; } .corpoAviso ul { list-style: none; margin: 0 0 12px; padding: 0; }
+  .corpoAviso li { background: #FFE9E7; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; } .corpoAviso li b { display: block; font-size: 19px; }
+  .corpoAviso button { width: 100%; min-height: 52px; margin-top: 8px; border-radius: 14px; font-size: 18px; font-weight: 800; }
+  .corpoAviso .btTirar { background: var(--vermelho-vivo); color: #fff; }
+  .temOutra { font-size: 14px; font-weight: 800; color: #222; }
   .fundoPainel { position: fixed; inset: 0; background: rgba(30, 10, 5, .55); z-index: 40; }
   .painelMovel { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 41; max-height: 86vh; overflow: auto; }
 
@@ -402,7 +413,7 @@
 
 <script src="config.js"></script>
 <script src="regras-quantidade.js"></script>
-<script src="carrinho.js"></script>
-<script src="site.js"></script>
+<script src="carrinho.js?v=20261223b"></script>
+<script src="site.js?v=20261223b"></script>
 </body>
 </html>
