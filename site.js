@@ -73,7 +73,8 @@
       titulos();
       carrinho = C.criar(c, R);
       if (!escolha.data) escolha.data = lsLer('data', null); // a data vai junto com o carrinho guardado
-      if (!escolha.data || c.campanha.datas.indexOf(escolha.data) < 0) escolha.data = c.campanha.dataPadrao;
+      var saiu = escolha.data && c.campanha.datas.indexOf(escolha.data) < 0 ? escolha.data : null;
+      if (!escolha.data || saiu) escolha.data = c.campanha.dataPadrao;
       carrinho.definirData(escolha.data);
       carrinho.importar(lsLer('carrinho', null));
       var ult = lsLer('ultima', null);
@@ -82,7 +83,7 @@
           whats() ? linkWhats('Falar no WhatsApp', 'Olá! Quero mudar a minha reserva nº ' + ult.numero + '.') : null);
       }
       desenharTudo();
-      conferirCarrinho();
+      if (saiu) avisarDiaFechado(saiu); else conferirCarrinho();
     }).catch(function () {
       $('carregando').classList.add('oculto');
       aviso('erro', 'Não conseguimos abrir o cardápio', 'Confira a internet e tente de novo.', botao('Tentar de novo', 'btClaro', function () { aviso(); carregar(); }));
@@ -139,6 +140,17 @@
     box.append(corpo); f.append(box); document.body.append(f);
     tirar.focus({ preventScroll: true });
     return true;
+  }
+  // 23/12: o dia que o cliente tinha escolhido não recebe mais reservas: cobre a tela até ele escolher outro (nunca troca calado).
+  function avisarDiaFechado(dia) {
+    var velho = $('avisoData'); if (velho) velho.remove();
+    var f = el('div', 'fundoAviso'), box = el('div', 'avisoData'), corpo = el('div', 'corpoAviso'); f.id = 'avisoData';
+    box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Dia de retirada encerrado');
+    var cab = el('div', 'cabAviso'); cab.append(el('span', 'sinal', '⛔'), el('b', null, 'Não aceitamos mais reservas para ' + diaTxt(dia) + '!')); box.append(cab);
+    corpo.append(el('p', null, 'Escolha outro dia para a retirada:'));
+    cardapio.campanha.datas.forEach(function (d) { corpo.append(botao('Retirar em ' + diaTxt(d), 'btClaro', function () { f.remove(); trocarData(d); })); });
+    box.append(corpo); f.append(box); document.body.append(f);
+    var b = corpo.querySelector('button'); if (b) b.focus({ preventScroll: true });
   }
   function trocarData(d) {
     var antes = escolha.data;
@@ -314,6 +326,8 @@
         box.append(ch);
       }
     }
+    var fechadas = (camp.datasFechadas || []).filter(function (d) { return d >= hojeIso(); });
+    if (fechadas.length) { var av = el('div', null, 'Reservas encerradas para ' + fechadas.map(diaTxt).join(', ') + '.'); av.style.width = '100%'; av.style.fontSize = '14px'; av.style.fontWeight = '700'; box.append(av); }
     return box;
   }
   function desenharData() {
@@ -508,6 +522,7 @@
           aviso('erro', 'Um produto acabou de esgotar', (p ? p.nome : 'Um item') + ' não tem mais a quantidade escolhida. Ajuste e continue.');
         });
       }
+      if (r.erro === 'data') return carregar().then(function () { mostrar('cardapio'); }); // o dia fechou com a página aberta: o aviso pede outro
       if (r.erro === 'fechado') return carregar().then(function () { mostrar('cardapio'); });
       fimEnvio(); erroForm(MSG[r.erro] || 'Não foi possível enviar. Tente de novo.');
     }).catch(function () {
