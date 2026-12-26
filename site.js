@@ -10,6 +10,22 @@
   var LS = 'reservas-site:';
   var ICONE = { Kibe: '🥙', Carnes: '🍖', 'Carnes e Assados': '🍖', Massas: '🍝', 'Massas Recheadas': '🍝', Nhoques: '🥟',
     Acompanhamentos: '🥗', 'Pães e Entradas': '🥖', Bebidas: '🥤', Sobremesas: '🍰', Outros: '🍽️' };
+  // Ícones das categorias da ceia (26/12): traço vermelho com fundo dourado claro.
+  var DESENHO = {
+    Todos: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    'Pratos Principais': '<path class="d" d="M4 16a8 8 0 0 1 16 0z"/><path d="M2 19h20M12 8V6M10.5 5.5h3"/>',
+    Acompanhamentos: '<path class="d" d="M3 12h18a9 8 0 0 1-6 7.500h-6A9 8 0 0 1 3 12z"/><path d="M6 12c0-4 3-5 6-5s6 1 6 5M9 21h6"/>',
+    Massas: '<path class="d" d="M3 14h18c-1 4-4 6-9 6s-8-2-9-6z"/><path d="M6 14c0-5 3-7 6-7s6 2 6 7M9 14c0-3 1-4.500 3-4.500s3 1.500 3 4.500M17 3l-4 5"/>',
+    Salgados: '<path class="d" d="M3 18c0-3 2-4 4-4 0-4 2-7 5-7s5 3 5 7c2 0 4 1 4 4 0 1-1 2-2 2H5c-1 0-2-1-2-2z"/><path d="M7 14c2 0 3 1 3 3M17 14c-2 0-3 1-3 3"/>',
+    'Pães': '<path class="d" d="M3 15c0-5 5-9 11-9 4 0 7 2 7 5 0 5-6 8-12 8-4 0-6-1.500-6-4z"/><path d="M8 10l2 3M12 8l2 3M16 7.500l2 3"/>',
+    Adicionais: '<path class="d" d="M3 12L15 5c4 0 6 3 6 7v7H3z"/><path d="M3 12h18"/><circle cx="8" cy="16" r="1.200"/><circle cx="15" cy="15.500" r="1.500"/>',
+    Bebidas: '<path class="d" d="M6 8h12l-1.500 13h-9z"/><path d="M4.500 8h15M12 8l1.500-5H17"/>',
+  };
+  function iconeCat(nome) {
+    if (Temas.atual() !== 'ano-novo') return el('span', 'em', nome === 'Todos' ? '▦' : ICONE[nome] || '🍽️');
+    var s = el('span', 'em des'); s.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (DESENHO[nome] || DESENHO['Pratos Principais']) + '</svg>'; return s;
+  }
+  var secaoDe = function (p) { return Temas.secaoDe(cardapio.campanha, p); };
   var DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   var cardapio = null, carrinho = null, tela = 'cardapio', escolha = { data: null, forma: null }, errosProd = {}, outraAberta = {};
   var tocou = {}, categoria = '', busca = '', dataAberta = false, enviando = false;
@@ -35,7 +51,8 @@
   function diaTxt(iso) { var d = new Date(iso + 'T12:00:00'); return DIAS[d.getDay()] + ' ' + iso.slice(8, 10) + '/' + iso.slice(5, 7); }
   var whats = function () { return (cardapio && cardapio.whatsapp) || CFG.whatsapp || ''; };
   var nomeMercado = function () { return (cardapio && cardapio.mercado) || 'Mercado França e Filhos'; };
-  var nomeCurto = function () { return ((cardapio && cardapio.campanha && cardapio.campanha.nome) || 'Natal').replace(/\s*\d{4}$/, ''); };
+  var nomeCurto = function () { return ((cardapio && cardapio.campanha && cardapio.campanha.nome) || Temas.TEMAS[Temas.atual()].nome).replace(/\s*\d{4}$/, ''); };
+  var nomeTitulo = function () { return Temas.atual() === 'ano-novo' ? Temas.nomeAno(cardapio.campanha) : nomeCurto(); };
   function fone(t) { var d = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return d.length < 10 ? t : '(' + d.slice(0, 2) + ') ' + d.slice(2, -4) + '-' + d.slice(-4); }
 
   function aviso(tipo, titulo, texto, extra) {
@@ -68,6 +85,7 @@
     return chamar('GET').then(function (c) {
       $('carregando').classList.add('oculto');
       cardapio = c;
+      if (c.campanha) Temas.aplicar(c.campanha);
       rodape(); topoWhats();
       if (!c.aberto || !c.campanha || !(c.campanha.produtos || []).length) return fechado();
       titulos();
@@ -92,12 +110,13 @@
   }
 
   function titulos() {
-    var curto = nomeCurto(), camp = cardapio.campanha;
+    var curto = nomeTitulo(), camp = cardapio.campanha;
     document.title = 'Reserva de ' + curto + ' · ' + nomeMercado();
     var h1em = document.querySelector('.hero h1 em'); if (h1em) h1em.textContent = 'Reserva de ' + curto + '!';
-    var txs = document.querySelectorAll('.selo-natal text');
+    var txs = document.querySelectorAll('.selo-natal.so-natal text');
     if (txs[1]) { txs[1].textContent = curto; txs[1].setAttribute('font-size', curto.length > 6 ? String(Math.max(40, 420 / curto.length)) : '70'); }
     $('cardapio').querySelector('h2').textContent = 'Cardápio de ' + curto;
+    var nav = document.querySelector('.navTopo [data-texto="nome"]'); if (nav) nav.textContent = nomeCurto();
     var p = document.querySelector('.hero p'); if (p) p.textContent = 'Garanta os seus pratos favoritos com a qualidade do ' + nomeMercado() + '.';
     if (camp.fecharEm) { /* o programinha recusa depois disso; aqui só avisa */ }
   }
@@ -169,6 +188,7 @@
   function topoWhats() {
     var b = $('btWhats');
     if (whats()) { b.href = C.linkWhatsApp(whats(), 'Olá!'); b.target = '_blank'; b.rel = 'noopener'; } else b.classList.add('oculto');
+    var ch = $('chamadaWhats'); ch.textContent = ''; if (whats()) ch.append(linkWhats('Falar no WhatsApp', 'Olá! Queria falar sobre a minha reserva de ' + nomeCurto() + '.')); $('chamada').classList.toggle('oculto', !whats());
   }
 
   function rodape() {
@@ -176,7 +196,7 @@
     var col = function (titulo) { var d = el('div'); if (titulo) d.append(el('h4', null, titulo)); r.append(d); return d; };
     var lin = function (box, ic, conteudo) { var p = el('p'); if (ic) p.append(icone(ic)); p.append(conteudo); box.append(p); return p; };
     var m = col(null); m.className = 'marca';
-    var logo = el('img'); logo.src = 'img/logo.png'; logo.alt = nomeMercado(); logo.width = 172; logo.height = 56; m.append(logo);
+    var logo = el('img'); logo.src = Temas.TEMAS[Temas.atual()].logo || 'img/logo.png'; logo.alt = nomeMercado(); logo.width = 172; logo.height = 56; m.append(logo);
     m.append(el('p', 'script', 'Tradição, qualidade e sabor na sua ceia de ' + nomeCurto() + '!'));
     if (whats() || CFG.telefone || CFG.instagram) {
       var c = col('Contato e Reservas');
@@ -194,20 +214,18 @@
 
   // ---------- cardápio ----------
   function secoes() {
-    var camp = cardapio.campanha, s = (camp.secoes || []).slice();
-    camp.produtos.forEach(function (p) { if (s.indexOf(p.secao || '') < 0) s.push(p.secao || ''); });
-    return s.filter(function (x) { return x && camp.produtos.some(function (p) { return (p.secao || '') === x; }); });
+    return Temas.secoes(cardapio.campanha);
   }
   function desenharTudo() { desenharCats(); desenharGrade(); desenharData(); desenharPainel(); barra(); }
 
   function desenharCats() {
-    var lista = [['', 'Todos', '▦']].concat(secoes().map(function (s) { return [s, s, ICONE[s] || '🍽️']; }));
+    var lista = [['', 'Todos', 'Todos']].concat(secoes().map(function (s) { return [s, s, s]; }));
     var faz = function (box, cls, curto) {
       box.textContent = '';
       lista.forEach(function (x) {
         var b = botao('', cls + (categoria === x[0] ? ' ativa' : ''), function () { categoria = x[0]; desenharCats(); desenharGrade(); });
         b.setAttribute('aria-pressed', categoria === x[0] ? 'true' : 'false');
-        b.append(el('span', 'em', x[2]), el('span', null, curto ? x[1] : (x[0] ? x[1] : 'Todos os produtos')));
+        b.append(iconeCat(x[2]), el('span', null, curto ? x[1] : (x[0] ? x[1] : 'Todos os produtos')));
         box.append(b);
       });
     };
@@ -218,8 +236,8 @@
   function visiveis() {
     var b = semAcento(busca.trim());
     return cardapio.campanha.produtos.filter(function (p) {
-      if (categoria && (p.secao || '') !== categoria) return false;
-      return !b || semAcento(p.nome + ' ' + (p.descricao || '') + ' ' + (p.secao || '')).indexOf(b) >= 0;
+      if (categoria && secaoDe(p) !== categoria) return false;
+      return !b || semAcento(p.nome + ' ' + (p.descricao || '') + ' ' + secaoDe(p)).indexOf(b) >= 0;
     });
   }
   function desenharGrade() {
@@ -262,12 +280,13 @@
     img.onerror = function () { img.replaceWith(el('div', 'semFoto', ICONE[p.secao] || '🍽️')); };
     c.append(img);
     var info = el('div', 'info');
-    if (p.secao) info.append(el('span', 'pill', p.secao));
+    if (secaoDe(p)) info.append(el('span', 'pill', secaoDe(p)));
+    if (!fora && Temas.ehTopo(cardapio.campanha, p)) c.append(el('span', 'topVendas', 'Top de Vendas'));
     info.append(el('h3', null, p.nome));
     if (p.descricao) info.append(el('div', 'desc', p.descricao));
     if (fora) { var tem = temOutraData(p); if (tem) info.append(el('div', 'temOutra', tem)); }
     if (p.tipo === 'opcoes') {
-      var pr = el('div', 'preco', 'a partir de ' + reais(Math.min.apply(null, p.opcoes.map(function (o) { return o.preco; })))); info.append(pr);
+      var pr = el('div', 'preco', 'a partir de ' + reais(Math.min.apply(null, p.opcoes.map(function (o) { return o.preco; }))).replace(/^R\$ /, 'R$\u00a0')); info.append(pr);
       if (fora) c.append(selo(p.id + ':' + p.opcoes[0].id));
       p.opcoes.slice().sort(function (a, b) { return semSaldo(p, a) - semSaldo(p, b); }).forEach(function (o) { info.append(controle(p, p.id + ':' + o.id, o)); });
     } else {

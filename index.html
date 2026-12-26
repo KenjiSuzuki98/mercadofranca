@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Reserva de Natal · Mercado França e Filhos</title>
-<meta name="description" content="Faça já a sua Reserva de Natal no Mercado França e Filhos: kibe, carnes e massas. Escolha pelo celular e retire na loja.">
+<title>Reservas de fim de ano · Mercado França e Filhos</title>
+<meta name="description" content="Faça já a sua reserva para as festas no Mercado França e Filhos: kibe, carnes e massas. Escolha pelo celular e retire na loja.">
 <meta name="theme-color" content="#ED1E24">
-<meta property="og:title" content="Reserva de Natal · Mercado França e Filhos">
+<meta property="og:title" content="Reservas de fim de ano · Mercado França e Filhos">
 <meta property="og:description" content="Escolha pelo celular, reserve e retire na loja.">
 <meta property="og:image" content="img/icone-512.png">
 <link rel="icon" href="img/icone-180.png">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <!-- Site de reservas (Fase 2, 2026-12-09; Reservas\docs\ESCOPO-FASE2-SITE.md). Visual v2 pelas imagens da Suzimar (09/12).
      Só telas: os dados ficam na planilha do mercado. -->
+<script src="temas.js?v=20261226"></script>
 <style>
   :root { --vinho: #8E0C15; --vermelho: #C8161F; --vermelho-vivo: #E11D26; --ouro: #F2C14E; --amarelo: #FFE14D; --pill: #FFE9A6;
     --verde: #1D7A34; --verde-esc: #145C26; --preto: #1E1A17; --texto: #2B2522; --cinza: #6E655F; --creme: #FBF4EA; --papel: #FFFDF9;
@@ -270,6 +271,61 @@
     .espacoBaixo { height: 10px; }
     footer .in { grid-template-columns: 1.3fr 1fr 1fr 1fr; align-items: start; }
   }
+  /* ---------- visual de Ano Novo (26/12, imagens de referência da Suzimar; temas.js): vermelho, dourado e creme ---------- */
+  .so-ano-novo { display: none; }
+  [data-tema="ano-novo"] .so-natal { display: none; }
+  [data-tema="ano-novo"] .so-ano-novo { display: block; }
+  .lido { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  [data-tema="ano-novo"] { --vinho: #9B0A12; --vermelho: #B80A14; --vermelho-vivo: #DA0B17; --ouro: #E0A32A; --amarelo: #FFD93B; --pill: #FFE08A;
+    --verde: #0E7A25; --verde-esc: #0A641C; --papel: #FFFCF5; --creme: #FDF1E2; --linha: #F0E2CD; }
+  [data-tema="ano-novo"] body { background: linear-gradient(180deg, #FDEBD6 0, #FDF4E9 700px, #FDEFDF 100%); }
+  [data-tema="ano-novo"] .topo { background: linear-gradient(180deg, #C20812, #92000A); border-bottom: 2px solid #DB2A2A; }
+  [data-tema="ano-novo"] .hero { background: #4A1410; }
+  .arte { position: relative; }
+  .arte img { width: 100%; height: auto; }
+  .arte svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .arte .ano { font: italic 800 48px Georgia, "Noto Serif", "Times New Roman", serif; font-variant-numeric: lining-nums; fill: #94590F; }
+  .arte .frase { font: italic 800 38px "Segoe UI", Roboto, system-ui, Arial, sans-serif; fill: #FFDC3A; }
+  .arte .texto { font: 500 20px "Segoe UI", Roboto, system-ui, Arial, sans-serif; fill: #fff; }
+  .arte .grande { display: none; }
+  [data-tema="ano-novo"] .passos { margin-top: 6px; border-radius: 22px; }
+  [data-tema="ano-novo"] .passos li:not(.atual):not(.feito) .circ { background: transparent; }
+  [data-tema="ano-novo"] .chamada { position: relative; margin: 14px 0; padding: 14px 16px 12px; background: var(--papel); border-left: 6px solid var(--ouro); border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
+  .chamada b { display: block; color: var(--vinho); font-size: 19px; }
+  .chamada p { margin: 2px 90px 10px 0; font-size: 15px; }
+  .chamada .btVerde { min-height: 48px; font-size: 17px; }
+  .chamada .fogo { position: absolute; right: 10px; top: 6px; width: 84px; fill: none; stroke: #EFAE2B; stroke-width: 2; stroke-linecap: round; }
+  [data-tema="ano-novo"] #aviso:not(:empty) ~ #telaCardapio .chamada, [data-tema="ano-novo"] .chamada.oculto { display: none; }
+  [data-tema="ano-novo"] .prod { grid-template-columns: 40% 1fr; }
+  [data-tema="ano-novo"] .prod .foto, [data-tema="ano-novo"] .prod .semFoto { width: 100%; }
+  [data-tema="ano-novo"] .prod .preco small { white-space: nowrap; }
+  .topVendas { position: absolute; top: -4px; left: -4px; width: 70px; height: 70px; display: grid; place-items: center; align-content: center; text-align: center; font-size: 12.5px; line-height: 1.1; font-weight: 800;
+    color: #fff; border-radius: 50%; border: 3px solid var(--ouro); background: radial-gradient(circle at 40% 30%, #D8101B, #8E0009); box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+  .topVendas::before { content: "♛"; color: #FFD54A; font-size: 17px; line-height: 1; }
+  .em.des { color: var(--vermelho); display: grid; place-items: center; }
+  .em.des svg.ic { width: 27px; height: 27px; stroke-width: 1.7; } .em.des .d { fill: #FFE3A0; }
+  .ativa .em.des { color: #fff; } .ativa .em.des .d { fill: rgba(255,255,255,.2); }
+  [data-tema="ano-novo"] footer { background: radial-gradient(140% 120% at 50% 0%, #B80A14, #6D0007); }
+  @media (min-width: 800px) {
+    .arte .grande { display: block; } .arte .pequena { display: none; }
+  }
+  @media (min-width: 1000px) {
+    [data-tema="ano-novo"] .passos { margin-top: -6px; }
+    [data-tema="ano-novo"] .passos li:not(.atual):not(.feito) .circ { background: #FBE9DA; }
+    [data-tema="ano-novo"] .chamada { display: none; }
+    [data-tema="ano-novo"] .navTopo a.ativo { background: rgba(80,0,0,.35); box-shadow: inset 0 0 0 2px #F0B92F; }
+    [data-tema="ano-novo"] .prod { grid-template-columns: 130px 1fr; }
+  }
+  @media (min-width: 1400px) {
+    [data-tema="ano-novo"] .topo .in, [data-tema="ano-novo"] .layout, [data-tema="ano-novo"] .passosBox, [data-tema="ano-novo"] footer .in, [data-tema="ano-novo"] .beneficios, [data-tema="ano-novo"] .comoFunciona { max-width: 1500px; }
+    [data-tema="ano-novo"] .layout { grid-template-columns: 250px 1fr 330px; }
+    [data-tema="ano-novo"] .layout.semLado { grid-template-columns: 1fr 340px; }
+    [data-tema="ano-novo"] .grade { grid-template-columns: repeat(3, 1fr); }
+    [data-tema="ano-novo"] .layout { gap: 18px; }
+    [data-tema="ano-novo"] .prod { grid-template-columns: 118px 1fr; gap: 10px; }
+    [data-tema="ano-novo"] .prod .preco { font-size: 18px; } [data-tema="ano-novo"] .prod .pill { font-size: 11px; padding: 2px 7px; white-space: nowrap; }
+    [data-tema="ano-novo"] .passo button.pm { width: 36px; } [data-tema="ano-novo"] .passo .qtd { min-width: 60px; font-size: 13.5px; padding: 0; white-space: nowrap; }
+  }
 </style>
 </head>
 <body>
@@ -279,7 +335,7 @@
     <img class="logo" src="img/logo.png" alt="Mercado França e Filhos" width="720" height="234">
     <nav class="navTopo" aria-label="Seções">
       <a href="#topo" data-ir="inicio"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Início</a>
-      <a href="#cardapio" class="ativo" data-ir="cardapio"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M12 9v12M3 13h18M12 9c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1"/></svg>Reserva de Natal</a>
+      <a href="#cardapio" class="ativo" data-ir="cardapio"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M12 9v12M3 13h18M12 9c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1"/></svg><span>Reserva de <span data-texto="nome">Natal</span></span></a>
       <a href="#comoFunciona"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Como Funciona</a>
       <a href="#contato"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg>Contato</a>
     </nav>
@@ -287,13 +343,21 @@
   </div>
 </header>
 
-<section class="hero" aria-label="Reserva de Natal">
-  <span class="bola" style="width:34px;height:34px;left:6px;top:10px"></span>
-  <span class="bola" style="width:22px;height:22px;left:40px;top:70px"></span>
-  <span class="ramo" style="left:-14px;top:110px">🌲</span>
-  <img class="prato" src="fotos/kibe-cru.jpg" alt="" aria-hidden="true">
-  <div class="in">
-    <svg class="selo-natal" viewBox="0 0 320 230" role="img" aria-label="Cardápio de Natal">
+<section class="hero" aria-label="Reservas">
+  <div class="arte so-ano-novo">
+    <h1 class="lido">Faça já a sua Reserva de <span data-texto="nomeAno">Ano Novo</span></h1>
+    <picture><source media="(min-width: 800px)" srcset="img/ano-novo-grande.webp" width="1536" height="277"><img src="img/ano-novo-celular.webp" width="667" height="288" loading="lazy" alt=""></picture>
+    <svg class="pequena" viewBox="0 0 667 288" aria-hidden="true"><text class="ano" x="335" y="214" text-anchor="middle" data-texto="ano"></text></svg>
+    <svg class="grande" viewBox="0 0 1536 277" aria-hidden="true"><text class="ano" x="500" y="213" text-anchor="middle" data-texto="ano"></text>
+      <text class="frase" x="828" y="66" style="fill:#fff">Faça já a sua</text><text class="frase" x="828" y="108">Reserva de</text><text class="frase" x="828" y="150"><tspan data-texto="nomeAno"></tspan>!</text>
+      <text class="texto" x="828" y="184">Garanta os seus pratos favoritos</text><text class="texto" x="828" y="209">com a qualidade do</text><text class="texto" x="828" y="234">Mercado França e Filhos.</text></svg>
+  </div>
+  <span class="bola so-natal" style="width:34px;height:34px;left:6px;top:10px"></span>
+  <span class="bola so-natal" style="width:22px;height:22px;left:40px;top:70px"></span>
+  <span class="ramo so-natal" style="left:-14px;top:110px">🌲</span>
+  <img class="prato so-natal" src="fotos/kibe-cru.jpg" alt="" aria-hidden="true">
+  <div class="in so-natal">
+    <svg class="selo-natal so-natal" viewBox="0 0 320 230" role="img" aria-label="Cardápio de Natal">
       <defs><linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE28A"/><stop offset="1" stop-color="#C99A2E"/></linearGradient></defs>
       <path d="M130 36c-6-18 14-30 26-18 8-14 30-10 30 6 14-4 24 12 14 22v10h-70z" fill="#fff" stroke="#C99A2E" stroke-width="3"/>
       <rect x="128" y="50" width="74" height="16" rx="4" fill="#fff" stroke="#C99A2E" stroke-width="3"/>
@@ -307,7 +371,7 @@
       <circle cx="160" cy="206" r="8" fill="#B3121B"/>
     </svg>
     <div class="txt">
-      <h1>Faça já a sua <em>Reserva de Natal!</em></h1>
+      <h1>Faça já a sua <em>Reserva de <span data-texto="nome">Natal</span>!</em></h1>
       <p>Garanta os seus pratos favoritos com a qualidade do Mercado França e Filhos.</p>
     </div>
   </div>
@@ -331,11 +395,12 @@
   <div class="centro">
     <div id="aviso"></div>
     <section id="telaCardapio">
+      <div class="chamada so-ano-novo" id="chamada"><svg class="fogo" viewBox="0 0 100 100" aria-hidden="true"><path d="M59 50L94 50M63 55L81 63M56 56L81 81M55 63L63 81M50 59L50 94M45 63L37 81M44 56L19 81M37 55L19 63M41 50L6 50M37 45L19 37M44 44L19 19M45 37L37 19M50 41L50 6M55 37L63 19M56 44L81 19M63 45L81 37"/></svg><b>Já fez sua reserva?</b><p>Garanta os seus pratos favoritos para a ceia de <span data-texto="nomeAno">Ano Novo</span>!</p><div id="chamadaWhats"></div></div>
       <div class="busca" id="buscaMovel"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <input type="search" id="busca" placeholder="Buscar produto no cardápio…" aria-label="Buscar produto no cardápio" autocomplete="off"></div>
       <div class="cats" id="cats" role="tablist" aria-label="Categorias"></div>
       <div class="cabCardapio" id="cardapio">
-        <div><h2 class="titulo">Cardápio de Natal</h2><p class="sub">Selecione os produtos, informe as quantidades e reserve o seu Natal!</p></div>
+        <div><h2 class="titulo">Cardápio de <span data-texto="nomeAno">Natal</span></h2><p class="sub" data-texto="sub">Selecione os produtos, informe as quantidades e reserve o seu Natal!</p></div>
       </div>
       <div class="carregando" id="carregando">Carregando o cardápio…</div>
       <div class="grade" id="grade"></div>
@@ -377,7 +442,7 @@
 <section class="beneficios" aria-label="Por que reservar">
   <div class="faixa">
     <div class="beneficio"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Qualidade e Tradição</div>
-    <div class="beneficio"><svg class="ic" viewBox="0 0 24 24"><path d="M7 14a4 4 0 1 1 2-7.5A4 4 0 0 1 16 6a4 4 0 1 1 1 8v5H7z"/><path d="M7 17h10"/></svg>Pratos Especiais de Natal</div>
+    <div class="beneficio"><svg class="ic" viewBox="0 0 24 24"><path d="M7 14a4 4 0 1 1 2-7.5A4 4 0 0 1 16 6a4 4 0 1 1 1 8v5H7z"/><path d="M7 17h10"/></svg><span data-texto="beneficio">Pratos Especiais de Natal</span></div>
     <div class="beneficio"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Reserve com Antecedência</div>
     <div class="beneficio"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg>Confirmação pelo WhatsApp</div>
   </div>
@@ -414,6 +479,6 @@
 <script src="config.js"></script>
 <script src="regras-quantidade.js"></script>
 <script src="carrinho.js?v=20261223b"></script>
-<script src="site.js?v=20261223b"></script>
+<script src="site.js?v=20261226"></script>
 </body>
 </html>
