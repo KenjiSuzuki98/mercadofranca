@@ -29,6 +29,7 @@
   var DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   var cardapio = null, carrinho = null, tela = 'cardapio', escolha = { data: null, forma: null }, errosProd = {}, outraAberta = {};
   var tocou = {}, categoria = '', busca = '', dataAberta = false, enviando = false;
+  var aceitou = false, faltaAceite = false; // autorização do cliente (26/12): a caixinha fica acima do botão verde e acende se faltar
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -374,6 +375,7 @@
     var tot = el('div', 'tot'); tot.append(el('span', null, 'Total da Reserva'), el('b', null, reais(carrinho.total()))); box.append(tot);
     var ac = el('div', 'acoes');
     if (tela !== 'pronto') {
+      if (tela === 'dados') ac.append(caixaAceite());
       var bt = botao('', 'btVerde', function () { if (movel) fecharCamada(); acaoPrincipal(); });
       bt.append(icone('carrinho'), tela === 'dados' ? (enviando ? 'Enviando…' : 'Enviar reserva') : 'Finalizar Reserva');
       bt.disabled = !n || enviando; ac.append(bt);
@@ -417,14 +419,34 @@
     if (onde === 'contato') return $('contato').scrollIntoView();
   }
 
+  // ---------- autorização (26/12, pedido da Suzimar) ----------
+  // A mesma escolha aparece na barra (celular), no painel (computador) e no "Minha Reserva" aberto.
+  function caixaAceite() {
+    var l = el('label', 'aceite'), i = el('input'), t = el('span');
+    i.type = 'checkbox'; i.checked = aceitou;
+    i.onchange = function () { aceitou = i.checked; validar(false); };
+    t.append(el('strong', 'pede', '⚠ Marque aqui para finalizar'), 'Autorizo usar meu nome e WhatsApp ', el('b', null, 'só para esta reserva'));
+    l.append(i, t); pintarAceite(l);
+    return l;
+  }
+  function pintarAceite(l) {
+    l.querySelector('input').checked = aceitou;
+    l.classList.toggle('falta', faltaAceite && !aceitou); l.classList.toggle('ok', aceitou);
+    l.querySelector('input').setAttribute('aria-invalid', faltaAceite && !aceitou ? 'true' : 'false');
+  }
+  function atualizarAceite() { Array.prototype.forEach.call(document.querySelectorAll('.aceite'), pintarAceite); }
+
   // ---------- barra verde (celular) e passos ----------
   function acaoPrincipal() { if (tela === 'cardapio') irDados(); else if (tela === 'dados') enviar(); }
   function barra() {
     var f = $('rodapeFixo');
-    if (tela === 'pronto' || !carrinho) { f.classList.add('oculto'); return; }
+    if (tela === 'pronto' || !carrinho) { f.classList.add('oculto'); $('slotAceite').textContent = ''; document.body.classList.remove('naTelaDados'); return; }
     f.classList.remove('oculto');
     var n = carrinho.itens().length;
     $('barraN').textContent = String(n);
+    var sl = $('slotAceite');
+    if (tela !== 'dados') sl.textContent = ''; else if (!sl.firstChild) sl.append(caixaAceite());
+    document.body.classList.toggle('naTelaDados', tela === 'dados');
     $('barraTotal').textContent = 'Total: ' + reais(carrinho.total());
     var bt = $('barraBotao');
     bt.textContent = tela === 'dados' ? (enviando ? 'Enviando…' : 'Enviar ›') : 'Finalizar ›';
@@ -457,7 +479,7 @@
     if (!$('telefone').value && cli.telefone) $('telefone').value = cli.telefone;
     resumo($('resumo'));
     chipsDados();
-    tocou = {}; validar(false);
+    tocou = {}; faltaAceite = false; validar(false);
     mostrar('dados');
   }
   function chipsDados() {
@@ -483,19 +505,18 @@
     });
   }
   function validar(tudo) {
-    var nome = $('nome').value.trim(), tel = $('telefone').value, erros = [];
+    var nome = $('nome').value.trim(), tel = $('telefone').value;
     var eNome = !R.nomeValido(nome) ? 'Digite seu nome.' : '';
     var eTel = !R.normalizarTelefone(tel, '17') ? 'Celular com DDD, ex.: (17) 99123-4567.' : '';
     var mostraN = tudo || tocou.nome, mostraT = tudo || tocou.tel;
     $('erroNome').textContent = mostraN ? eNome : ''; $('nome').classList.toggle('invalido', !!(mostraN && eNome));
     $('erroTel').textContent = mostraT ? eTel : ''; $('telefone').classList.toggle('invalido', !!(mostraT && eTel));
-    if (eNome) erros.push('nome'); if (eTel) erros.push('celular');
-    if (!escolha.data) erros.push('dia da retirada');
-    if (!escolha.forma) erros.push('pagamento');
-    if (!$('aceite').checked) erros.push('autorização');
+    var f = C.faltas({ nome: nome, telefone: tel, data: escolha.data, forma: escolha.forma, aceite: aceitou }, R), erros = f.campos;
+    if (tudo) faltaAceite = f.aceite; else if (aceitou) faltaAceite = false;
+    atualizarAceite();
     if (tudo) erroForm(erros.length ? 'Falta: ' + erros.join(', ') + '.' : '');
     else if (!erros.length) erroForm('');
-    return !erros.length;
+    return !erros.length && !f.aceite;
   }
   $('nome').addEventListener('blur', function () { tocou.nome = true; validar(false); });
   $('telefone').addEventListener('blur', function () {
@@ -503,7 +524,6 @@
   });
   $('nome').addEventListener('input', function () { validar(false); });
   $('telefone').addEventListener('input', function () { validar(false); });
-  $('aceite').addEventListener('change', function () { validar(false); });
   $('voltar1').onclick = function () { aviso(); erroForm(''); mostrar('cardapio'); desenharGrade(); };
   $('busca').addEventListener('input', function () { busca = $('busca').value; if (cardapio && carrinho) desenharGrade(); });
   $('barraBotao').onclick = acaoPrincipal;

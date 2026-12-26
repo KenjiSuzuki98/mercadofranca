@@ -97,7 +97,17 @@
   }
   var linkWhatsApp = function (numero, texto) { return 'https://api.whatsapp.com/send?phone=' + String(numero || '').replace(/\D/g, '') + '&text=' + encodeURIComponent(texto); };
 
-  var api = { criar: criar, reais: reais, mensagemComprovante: mensagemComprovante, linkWhatsApp: linkWhatsApp };
+  // O que falta para enviar (26/12): campos = texto do aviso; aceite = acender a caixinha de autorização.
+  function faltas(d, R) {
+    var l = [];
+    if (!R.nomeValido(String(d.nome || '').trim())) l.push('nome');
+    if (!R.normalizarTelefone(d.telefone, '17')) l.push('celular');
+    if (!d.data) l.push('dia da retirada');
+    if (!d.forma) l.push('pagamento');
+    return { campos: l, aceite: d.aceite !== true };
+  }
+
+  var api = { criar: criar, faltas: faltas, reais: reais, mensagemComprovante: mensagemComprovante, linkWhatsApp: linkWhatsApp };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.Carrinho = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
