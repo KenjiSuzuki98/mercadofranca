@@ -210,7 +210,7 @@
       var e = col('Nosso Endereço'); lin(e, 'local', CFG.endereco);
       if (CFG.mapa) { var mp = el('a', 'btComoChegar', 'Como chegar'); mp.href = CFG.mapa; mp.target = '_blank'; mp.rel = 'noopener'; mp.prepend(icone('local')); e.append(mp); }
     }
-    var priv = el('p', 'priv', nomeMercado() + (CFG.cnpj ? ' · CNPJ ' + CFG.cnpj : '') + ' · Seu nome e WhatsApp são usados só para a sua reserva.'); priv.style.gridColumn = '1 / -1'; r.append(priv);
+    var priv = el('p', 'priv', nomeMercado() + (CFG.cnpj ? ' · CNPJ ' + CFG.cnpj : '') + ' · Seu nome e WhatsApp são usados só para as suas reservas.'); priv.style.gridColumn = '1 / -1'; r.append(priv);
   }
 
   // ---------- cardápio ----------
@@ -425,7 +425,7 @@
     var l = el('label', 'aceite'), i = el('input'), t = el('span');
     i.type = 'checkbox'; i.checked = aceitou;
     i.onchange = function () { aceitou = i.checked; validar(false); };
-    t.append(el('strong', 'pede', '⚠ Marque aqui para finalizar'), 'Autorizo usar meu nome e WhatsApp ', el('b', null, 'só para esta reserva'));
+    t.append(el('strong', 'pede', '⚠ Marque aqui para finalizar'), 'Autorizo usar meu nome e WhatsApp para ', el('b', null, 'essa e futuras reservas'));
     l.append(i, t); pintarAceite(l);
     return l;
   }
