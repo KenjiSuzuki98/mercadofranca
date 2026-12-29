@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <!-- Site de reservas (Fase 2, 2026-12-09; Reservas\docs\ESCOPO-FASE2-SITE.md). Visual v2 pelas imagens da Suzimar (09/12).
      Só telas: os dados ficam na planilha do mercado. -->
-<script src="temas.js?v=20261226"></script>
+<script src="temas.js?v=20261229"></script>
 <style>
   :root { --vinho: #8E0C15; --vermelho: #C8161F; --vermelho-vivo: #E11D26; --ouro: #F2C14E; --amarelo: #FFE14D; --pill: #FFE9A6;
     --verde: #1D7A34; --verde-esc: #145C26; --preto: #1E1A17; --texto: #2B2522; --cinza: #6E655F; --creme: #FBF4EA; --papel: #FFFDF9;
@@ -159,6 +159,33 @@
   .corpoAviso button { width: 100%; min-height: 52px; margin-top: 8px; border-radius: 14px; font-size: 18px; font-weight: 800; }
   .corpoAviso .btTirar { background: var(--vermelho-vivo); color: #fff; }
   .temOutra { font-size: 14px; font-weight: 800; color: #222; }
+  /* 29/12: cartão largo com os kits de onigiri (site.js cartaoFaixa) */
+  .faixaCard { grid-column: 1 / -1; background: var(--papel); border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
+  .faixaTopo { position: relative; background: #3A1D12; }
+  .faixaTopo img { width: 100%; height: auto; aspect-ratio: 900 / 296; object-fit: cover; }
+  .faixaTit { padding: 10px 14px; color: #fff; background: linear-gradient(90deg, var(--vinho), var(--vermelho)); }
+  .faixaTit h3 { margin: 0; font-size: 22px; line-height: 1.15; } .faixaTit p { margin: 2px 0 0; font-size: 14px; }
+  .faixaAviso { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
+  .faixaAviso span { background: var(--pill); color: #5A3B00; border-radius: 99px; padding: 4px 11px; font-size: 13.5px; font-weight: 700; }
+  .faixaGrade { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 12px 14px 14px; }
+  .sabor { min-width: 0; } .sabor + .sabor { border-top: 2px solid var(--linha); padding-top: 14px; }
+  .saborCab { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; } .saborCab img { width: 96px; height: 72px; object-fit: cover; border-radius: 12px; flex: none; }
+  .sabor h4 { margin: 0; font-size: 17px; line-height: 1.15; color: var(--preto); }
+  .sabor.esgotado { filter: grayscale(1); } .sabor.esgotado h4, .sabor.esgotado .preco { color: #6b6b6b; }
+  .sabor .opc { display: grid; grid-template-columns: 1fr 150px; gap: 0 10px; align-items: center; padding: 5px 0; margin: 0; }
+  .sabor .opc .lin { flex-direction: column; align-items: flex-start; gap: 0; font-size: 15px; } .sabor .opc .passo { margin: 0; } .sabor .opc .erroProd { grid-column: 1 / -1; }
+  .sabor .passo .qtd { min-width: 0; padding: 0; } .sabor .passo button.pm { width: 44px; flex: none; }
+  .faixaCard { container-type: inline-size; } /* as colunas dependem da largura do cartão, não da tela */
+  @container (min-width: 480px) {
+    .faixaTopo img { aspect-ratio: 900 / 230; }
+    .sabor { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; align-content: start; } .saborCab, .sabor .temOutra { grid-column: 1 / -1; }
+  }
+  @container (min-width: 740px) {
+    .faixaGrade { grid-template-columns: repeat(3, 1fr); gap: 0; }
+    .sabor { display: block; padding: 0 12px; } .sabor + .sabor { border-top: 0; padding-top: 0; border-left: 2px solid var(--linha); }
+    .sabor .opc { grid-template-columns: 1fr 124px; } .sabor .passo button.pm { width: 38px; }
+    .saborCab img { width: 80px; height: 66px; }
+  }
   .fundoPainel { position: fixed; inset: 0; background: rgba(30, 10, 5, .55); z-index: 40; }
   .painelMovel { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 41; max-height: 86vh; overflow: auto; }
 
@@ -487,7 +514,7 @@
 
 <script src="config.js"></script>
 <script src="regras-quantidade.js"></script>
-<script src="carrinho.js?v=20261226b"></script>
-<script src="site.js?v=20261226c"></script>
+<script src="carrinho.js?v=20261229"></script>
+<script src="site.js?v=20261229"></script>
 </body>
 </html>

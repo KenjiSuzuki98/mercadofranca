@@ -15,7 +15,7 @@
       secoes: { 'Pratos Principais': ['kibe-cru', 'coxa-sobrecoxa', 'frango-recheado', 'lombo-recheado', 'bife-role', 'pernil-paleta'],
         Acompanhamentos: ['coalhada', 'antepasto-berinjela', 'torradinha', 'salada-russa'],
         Massas: ['rondelli', 'canelone', 'sofiolli', 'nhoque-batata', 'nhoque-recheado'],
-        Salgados: ['tartelete'], 'Pães': ['pao-sirio-mini'], Adicionais: ['molho-nana', 'queijo-ralado'], Bebidas: ['kit-coca-fanta'] },
+        Onigiri: ['onigiri-salmao', 'onigiri-atum', 'onigiri-tradicional'], Salgados: ['tartelete'], 'Pães': ['pao-sirio-mini'], Adicionais: ['molho-nana', 'queijo-ralado'], Bebidas: ['kit-coca-fanta', 'del-sole'] },
       topo: 'kibe-cru' }, // "Top de Vendas": o mais reservado de verdade (156 reservas até 26/12)
   };
   function valido(v) { return Object.prototype.hasOwnProperty.call(TEMAS, v); }

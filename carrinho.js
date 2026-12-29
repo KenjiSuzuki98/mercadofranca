@@ -4,7 +4,9 @@
 (function (raiz) {
   'use strict';
 
-  function criar(cardapio, R) {
+  function hojeLocal() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function criar(cardapio, R, hoje) {
+    hoje = hoje || hojeLocal;
     var camp = cardapio.campanha || { produtos: [] };
     var resta = cardapio.resta || {}, porData = cardapio.restaPorData || null, dataAtual = null; // 23/12: saldo por data de retirada
     var porChave = {}, ordem = [];
@@ -18,7 +20,10 @@
     var qtd = {};
 
     var ehKg = function (k) { return !!porChave[k] && R.ehKg(porChave[k].produto); };
-    function saldoNa(k, d) { var m = porData && d ? porData[d] || {} : resta; return m[k] == null ? null : Math.max(0, m[k]); }
+    // 29/12: onigiri só sai em certos dias (produto.datas) e tem prazo para encomendar (produto.pedirAte). Vale mesmo com a planilha antiga.
+    var encerrado = function (p) { return !!p.pedirAte && hoje() > p.pedirAte; };
+    var naoSai = function (k, d) { var p = porChave[k] && porChave[k].produto; return !!p && (encerrado(p) || !!(d && p.datas && p.datas.length && p.datas.indexOf(d) < 0)); };
+    function saldoNa(k, d) { if (naoSai(k, d)) return 0; var m = porData && d ? porData[d] || {} : resta; return m[k] == null ? null : Math.max(0, m[k]); }
     var limite = function (k) { return saldoNa(k, dataAtual); };
     function definirData(d) { dataAtual = d || null; }
     // O que está no carrinho e não tem (tudo) na data: fica = quanto pode continuar.
@@ -27,7 +32,7 @@
     }
     var conflitos = function () { return conflitosNa(dataAtual); };
     function ajustar() { conflitos().forEach(function (x) { if (x.fica) qtd[x.chave] = x.fica; else delete qtd[x.chave]; }); }
-    var outras = function (f) { return porData ? (camp.datas || []).filter(function (d) { return d !== dataAtual && f(d); }) : []; };
+    var outras = function (f) { return (camp.datas || []).filter(function (d) { return d !== dataAtual && f(d); }); };
     var datasLivres = function () { return outras(function (d) { return !conflitosNa(d).length; }); };       // o carrinho inteiro cabe
     var datasCom = function (k) { return outras(function (d) { var l = saldoNa(k, d); return l == null || l > 0; }); }; // tem o produto
     function situacao(k) {
@@ -76,7 +81,7 @@
     }
     return {
       qtd: function (k) { return qtd[k] || 0; }, somar: somar, definir: definir, situacao: situacao, definirData: definirData, conflitos: conflitos, ajustar: ajustar, datasLivres: datasLivres, datasCom: datasCom,
-      indisponivel: indisponivel, ordenar: ordenar, limite: limite, ehKg: ehKg,
+      encerrado: encerrado, indisponivel: indisponivel, ordenar: ordenar, limite: limite, ehKg: ehKg,
       itens: itens, total: total, pedido: pedido, vazio: function () { return !itens().length; },
       limpar: function () { qtd = {}; },
       exportar: function () { return { campanha: camp.id, qtd: Object.assign({}, qtd) }; },
@@ -85,6 +90,17 @@
         Object.keys(g.qtd || {}).forEach(function (k) { if (porChave[k] && g.qtd[k] >= 1) qtd[k] = Math.floor(g.qtd[k]); /* sem cortar: o aviso mostra o que esgotou */ });
       },
     };
+  }
+
+  // 29/12: os produtos da mesma faixa (onigiris) viram um cartão largo só, no fim da lista.
+  function agrupar(ps) {
+    var l = [], faixas = {}, ordem = [];
+    ps.forEach(function (p) {
+      if (!p.faixa) return l.push({ produto: p });
+      if (!faixas[p.faixa]) { faixas[p.faixa] = { faixa: p.faixa, produtos: [] }; ordem.push(p.faixa); }
+      faixas[p.faixa].produtos.push(p);
+    });
+    return l.concat(ordem.map(function (f) { return faixas[f]; }));
   }
 
   function reais(c) {
@@ -107,7 +123,7 @@
     return { campos: l, aceite: d.aceite !== true };
   }
 
-  var api = { criar: criar, faltas: faltas, reais: reais, mensagemComprovante: mensagemComprovante, linkWhatsApp: linkWhatsApp };
+  var api = { criar: criar, agrupar: agrupar, faltas: faltas, reais: reais, mensagemComprovante: mensagemComprovante, linkWhatsApp: linkWhatsApp };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.Carrinho = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

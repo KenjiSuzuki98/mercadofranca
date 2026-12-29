@@ -9,13 +9,14 @@
   var R = window.RegrasQuantidade, C = window.Carrinho;
   var LS = 'reservas-site:';
   var ICONE = { Kibe: '🥙', Carnes: '🍖', 'Carnes e Assados': '🍖', Massas: '🍝', 'Massas Recheadas': '🍝', Nhoques: '🥟',
-    Acompanhamentos: '🥗', 'Pães e Entradas': '🥖', Bebidas: '🥤', Sobremesas: '🍰', Outros: '🍽️' };
+    Acompanhamentos: '🥗', 'Pães e Entradas': '🥖', Bebidas: '🥤', Sobremesas: '🍰', Onigiri: '🍙', Outros: '🍽️' };
   // Ícones das categorias da ceia (26/12): traço vermelho com fundo dourado claro.
   var DESENHO = {
     Todos: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
     'Pratos Principais': '<path class="d" d="M4 16a8 8 0 0 1 16 0z"/><path d="M2 19h20M12 8V6M10.5 5.5h3"/>',
     Acompanhamentos: '<path class="d" d="M3 12h18a9 8 0 0 1-6 7.500h-6A9 8 0 0 1 3 12z"/><path d="M6 12c0-4 3-5 6-5s6 1 6 5M9 21h6"/>',
     Massas: '<path class="d" d="M3 14h18c-1 4-4 6-9 6s-8-2-9-6z"/><path d="M6 14c0-5 3-7 6-7s6 2 6 7M9 14c0-3 1-4.500 3-4.500s3 1.500 3 4.500M17 3l-4 5"/>',
+    Onigiri: '<path class="d" d="M12 4c2 0 3 1.500 4 3.500l4.500 8.500c1 2-.5 4-2.500 4H6c-2 0-3.500-2-2.500-4L8 7.500C9 5.500 10 4 12 4z"/><path d="M9 20v-6h6v6"/>',
     Salgados: '<path class="d" d="M3 18c0-3 2-4 4-4 0-4 2-7 5-7s5 3 5 7c2 0 4 1 4 4 0 1-1 2-2 2H5c-1 0-2-1-2-2z"/><path d="M7 14c2 0 3 1 3 3M17 14c-2 0-3 1-3 3"/>',
     'Pães': '<path class="d" d="M3 15c0-5 5-9 11-9 4 0 7 2 7 5 0 5-6 8-12 8-4 0-6-1.500-6-4z"/><path d="M8 10l2 3M12 8l2 3M16 7.500l2 3"/>',
     Adicionais: '<path class="d" d="M3 12L15 5c4 0 6 3 6 7v7H3z"/><path d="M3 12h18"/><circle cx="8" cy="16" r="1.200"/><circle cx="15" cy="15.500" r="1.500"/>',
@@ -245,11 +246,13 @@
     var g = $('grade'); g.textContent = '';
     var ps = visiveis();
     if (!ps.length) { g.append(el('div', 'vazio', busca ? 'Nenhum produto com "' + busca + '".' : 'Nenhum produto nesta categoria.')); return; }
-    carrinho.ordenar(ps).forEach(function (p) { g.append(cartao(p)); }); // 23/12: esgotados no fim
+    // 29/12: a faixa (onigiris) vem depois dos disponíveis e antes dos esgotados; toda esgotada, vai para o fim.
+    var l = C.agrupar(carrinho.ordenar(ps)), fora = function (x) { return (x.produtos || [x.produto]).every(carrinho.indisponivel); };
+    l.filter(function (x) { return !fora(x); }).concat(l.filter(fora)).forEach(function (x) { g.append(x.faixa ? cartaoFaixa(x) : cartao(x.produto)); }); // 23/12: esgotados no fim
   }
   function mudou(p) {
     lsGravar('carrinho', carrinho.exportar());
-    if (p) { var velho = document.querySelector('[data-prod="' + p.id + '"]'); if (velho) velho.replaceWith(cartao(p)); }
+    if (p) { var velho = document.querySelector('[data-prod="' + p.id + '"]'); if (velho) velho.replaceWith(p.faixa ? saborFaixa(p) : cartao(p)); }
     desenharPainel(); barra();
     if (tela === 'dados') resumo($('resumo'));
   }
@@ -273,6 +276,28 @@
     var ks = o ? [p.id + ':' + o.id] : p.tipo === 'opcoes' ? p.opcoes.map(function (x) { return p.id + ':' + x.id; }) : [p.id];
     var ds = cardapio.campanha.datas.filter(function (d) { return d >= hojeIso() && ks.some(function (k) { return carrinho.datasCom(k).indexOf(d) >= 0; }); });
     return ds.length ? 'Tem para retirar em ' + ds.map(function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }).join(' e ') : '';
+  }
+  // 29/12 (pedido da Suzimar): cartão largo com os produtos da mesma faixa lado a lado (no celular, um embaixo do outro).
+  var FAIXAS = { onigiri: { titulo: 'Kits de Onigiri', sub: 'Kiicooking · para dividir e compartilhar · 60 g cada', foto: 'img/faixa-onigiri.jpg', cada: 'cada', tira: /^Onigiri\s+/ } };
+  function cartaoFaixa(x) {
+    var f = FAIXAS[x.faixa] || { titulo: x.faixa, sub: '', cada: 'cada' }, p0 = x.produtos[0], c = el('article', 'faixaCard'), topo = el('div', 'faixaTopo'), t = el('div', 'faixaTit');
+    if (f.foto) { var img = el('img'); img.src = f.foto; img.alt = ''; img.loading = 'lazy'; img.width = 900; img.height = 296; topo.append(img); }
+    t.append(el('h3', null, f.titulo), el('p', null, f.sub)); topo.append(t); c.append(topo);
+    var dm = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }, av = el('div', 'faixaAviso');
+    if (p0.pedirAte) av.append(el('span', null, carrinho.encerrado(p0) ? 'Encomendas encerradas' : 'Encomendas até ' + dm(p0.pedirAte)));
+    if (p0.datas && p0.datas.length) av.append(el('span', null, 'Retirada só em ' + p0.datas.map(dm).join(' e ')));
+    if (av.firstChild) c.append(av);
+    var g = el('div', 'faixaGrade'); x.produtos.forEach(function (p) { g.append(saborFaixa(p)); }); c.append(g);
+    return c;
+  }
+  function saborFaixa(p) {
+    var f = FAIXAS[p.faixa] || { cada: 'cada' }, fora = carrinho.indisponivel(p), c = el('section', 'sabor' + (fora ? ' esgotado' : '')), cab = el('div', 'saborCab'), tx = el('div'); c.dataset.prod = p.id;
+    var img = el('img'); img.src = 'fotos/' + p.id + '.jpg'; img.alt = p.nome; img.loading = 'lazy'; img.width = 96; img.height = 72; cab.append(img);
+    var nome = p.nome.replace(f.tira || /^$/, ''), o0 = p.opcoes[0], pr = el('div', 'preco', reais(o0.preco / (Number(o0.id) || 1)));
+    pr.append(el('small', null, ' ' + f.cada)); tx.append(el('h4', null, nome.charAt(0).toUpperCase() + nome.slice(1)), pr); cab.append(tx); c.append(cab);
+    if (fora) { var tem = temOutraData(p); c.append(el('div', 'temOutra', carrinho.encerrado(p) ? 'Encomendas encerradas' : 'Indisponível em ' + escolha.data.slice(8, 10) + '/' + escolha.data.slice(5, 7) + (tem ? '. ' + tem : ''))); return c; }
+    p.opcoes.forEach(function (o) { c.append(controle(p, p.id + ':' + o.id, o)); });
+    return c;
   }
   function semSaldo(p, o) { return carrinho.situacao(p.id + ':' + o.id) === 'esgotado' ? 1 : 0; }
   function cartao(p) {
