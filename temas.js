@@ -13,9 +13,10 @@
     'ano-novo': { nome: 'Ano Novo', comAno: true, cor: '#B0060F', logo: 'img/logo-festa.png', sub: 'Selecione os produtos, informe as quantidades e reserve a sua ceia de Ano Novo!', beneficio: 'Pratos Especiais de Ano Novo',
       // Categorias da ceia (referência da Suzimar, 26/12). Só no site: as seções do app não mudam. Produto fora daqui = seção do app.
       secoes: { 'Pratos Principais': ['kibe-cru', 'coxa-sobrecoxa', 'frango-recheado', 'lombo-recheado', 'bife-role', 'pernil-paleta'],
-        Acompanhamentos: ['coalhada', 'antepasto-berinjela', 'torradinha', 'salada-russa'],
+        Acompanhamentos: ['coalhada', 'antepasto-berinjela', 'torradinha', 'mini-torradinha-tia-zuma', 'torradinha-pao-sirio-tia-zuma', 'salada-russa'],
         Massas: ['rondelli', 'canelone', 'sofiolli', 'nhoque-batata', 'nhoque-recheado'],
-        Onigiri: ['onigiri-salmao', 'onigiri-atum', 'onigiri-tradicional'], Salgados: ['tartelete'], 'Pães': ['pao-sirio-mini'], Adicionais: ['molho-nana', 'queijo-ralado'], Bebidas: ['kit-coca-fanta', 'del-sole'] },
+        Salgados: ['tartelete'], 'Pães': ['pao-sirio-mini', 'pao-sirio-tia-zuma'], Adicionais: ['molho-nana', 'queijo-ralado'], Bebidas: ['kit-coca-fanta', 'del-sole'],
+        Onigiri: ['onigiri-salmao', 'onigiri-atum', 'onigiri-tradicional'] }, // 29/12: sempre a última
       topo: 'kibe-cru' }, // "Top de Vendas": o mais reservado de verdade (156 reservas até 26/12)
   };
   function valido(v) { return Object.prototype.hasOwnProperty.call(TEMAS, v); }
